@@ -544,10 +544,12 @@ function druckSeiten(eyebrow,titel,head,widths,rows,hinweise,o={}){const IC=o.ic
 function treppeSeite(id,jahr){const {E,rows}=treppe(H[id],jahr),n=E.length||1,w=Math.max(18,Math.min(34,Math.floor((131-8-27)/n)));
   return {head:['KW','Zeitraum',...E.map(f=>f.e)],widths:[8,27,...E.map(()=>w)],rows:rows.map(r=>({cells:[String(r.kw),kurzD(r.mo)+'–'+kurzD(r.so),...r.wer]}))}}
 const TR_HINWEIS=[];
+function treppeEtagen(id,jahr){const {E,rows}=treppe(H[id],jahr);
+  return E.map((f,i)=>({etage:f.e,head:['KW','Zeitraum','Wer reinigt'],widths:[12,34,70],rows:rows.map(r=>({cells:[String(r.kw),kurzD(r.mo)+'–'+kurzD(r.so),r.wer[i]]}))}))}
 function druckeDirekt(){
   if($('#sh-plan').value==='treppe'){const jahr=+$('#sh-jahr').value,was=document.querySelector('input[name=was]:checked').value,ids=was==='haus'?[hausK]:IDS.filter(id=>H[id]);
     const titelVon=id=>String(H[id].titel||kurz(id)).replace(/^abfallkalender,?\s*/i,'')||kurz(id);
-    $('#druckbereich').innerHTML=ids.map(id=>{const s=treppeSeite(id,jahr);return druckSeiten('Treppenhausreinigung '+jahr,titelVon(id),s.head,s.widths,s.rows,TR_HINWEIS,{icons:-1,cls:['kw c','dt c']})}).join('');
+    $('#druckbereich').innerHTML=ids.map(id=>treppeEtagen(id,jahr).map(s=>druckSeiten('Treppenhausreinigung '+jahr,titelVon(id)+' · '+s.etage,s.head,s.widths,s.rows,TR_HINWEIS,{icons:-1,cls:['kw c','dt c']})).join('')).join('');
     $('#sheet').hidden=true;try{window.print()}catch(e){toast('Drucken nicht möglich – bitte „PDF erstellen“ nutzen')}return}
   const was=document.querySelector('input[name=was]:checked').value,jahr=+$('#sh-jahr').value;
   const nach=id=>plan(H[id]).filter(r=>r.d.getFullYear()===jahr);
@@ -570,7 +572,7 @@ async function druckePdf(){
     const hausZeilen=id=>nach(id).map(r=>({nf:r.d.getDay()!==5,cells:[String(kw(r.d)),fmt(r.d),WT[r.d.getDay()],r.s,r.wer||'– (alle leer) –']}));
     const hausTitel=id=>String(H[id].titel||kurz(id)).replace(/^abfallkalender,?\s*/i,'')||kurz(id);
     if($('#sh-plan').value==='treppe'){const ids=was==='haus'?[hausK]:IDS.filter(id=>H[id]);
-      ids.forEach((id,i)=>{const s=treppeSeite(id,jahr);seite(doc,'Treppenhausreinigung '+jahr,hausTitel(id),s.head,s.widths,s.rows,TR_HINWEIS,i===0,{icons:-1,centered:2})});
+      let erste=true;ids.forEach(id=>treppeEtagen(id,jahr).forEach(s=>{seite(doc,'Treppenhausreinigung '+jahr,hausTitel(id)+' · '+s.etage,s.head,s.widths,s.rows,TR_HINWEIS,erste,{icons:-1,centered:2});erste=false}));
       name=ids.length>1?`Treppenhaus_alle_${jahr}.pdf`:`Treppenhaus_${kurz(ids[0]).slice(5)}_${jahr}.pdf`}
     else if(was==='ueber'){const ids=IDS.filter(id=>H[id]),pl=ids.map(nach),basis=pl[0]||[];if(ids.length<2){toast('Für die Übersicht braucht es mindestens zwei Häuser');return}
       const rows=basis.map(r=>({nf:r.d.getDay()!==5,cells:[String(kw(r.d)),fmt(r.d),WT[r.d.getDay()],r.s,...pl.map(p=>{const m=p.find(x=>key(x.d)===key(r.d));return m?.wer||'–'})]}));
