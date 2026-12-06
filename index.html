@@ -79,6 +79,17 @@ main{max-width:640px;margin:0 auto;padding:8px max(16px,env(safe-area-inset-righ
 .icons{display:flex;gap:3px;align-items:center}.icons img{height:28px}.icons .dot{width:16px;height:26px;border-radius:4px}
 .names{font-size:13px;color:var(--muted);text-align:right;line-height:1.35}
 .empty{padding:28px 18px;text-align:center;color:var(--muted)}
+.trp li{grid-template-columns:72px minmax(0,1fr)}
+.trp .tr{display:flex;flex-wrap:wrap;gap:4px 14px;font-weight:600;font-size:15px}
+.trp .tr small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.wk{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.wk li{display:grid;grid-template-columns:34px 92px minmax(0,1fr);gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);font-size:15px}
+.wk li:last-child{border-bottom:0}
+.wk .kw{font-size:12px;color:var(--muted)}
+.wk .zr{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap;font-size:14px}
+.wk .fl{display:flex;flex-wrap:wrap;gap:2px 14px;font-weight:600}
+.wk .fl small{display:block;font-weight:500;color:var(--muted);font-size:11px}
+.wk .past{opacity:.45}.wk .now{background:var(--soft)}
 </style>
 <section class="view" id="v-setup" hidden>
   <div class="hero"><p class="when">Einrichtung</p><h2>Willkommen</h2>
@@ -117,6 +128,7 @@ main{max-width:640px;margin:0 auto;padding:8px max(16px,env(safe-area-inset-righ
 .toast.on{opacity:1}
 </style>
 <section class="view" id="v-kalender" hidden>
+  <div class="seg" id="seg-m" role="group" aria-label="Plan wählen"><button data-m="abfall" aria-pressed="true">Abfall</button><button data-m="treppe" aria-pressed="false">Treppenhaus</button></div>
   <div class="seg" id="seg-k" role="group" aria-label="Haus wählen"></div>
   <div class="tools">
     <button class="btn pri" id="druck">Drucken / PDF</button>
@@ -216,7 +228,8 @@ textarea{min-height:96px;resize:vertical}
   <div class="panel">
     <h3 id="sh-t">Liste drucken</h3>
     <p>A4 im Querformat, im Stil der App. „Drucken“ öffnet direkt den Druckdialog.</p>
-    <label class="opt"><input type="radio" name="was" value="haus" checked><div><b id="sh-haus">Abfallkalender Haus</b><span>Eine Seite mit Terminen und Zuständigen</span></div></label>
+    <label class="f" style="margin-bottom:10px">Plan<select id="sh-plan"><option value="abfall">Abfallkalender</option><option value="treppe">Treppenhausreinigung</option></select></label>
+    <label class="opt"><input type="radio" name="was" value="haus" checked><div><b>Nur <span id="sh-haus">Haus</span></b><span>Eine Seite mit Terminen und Zuständigen</span></div></label>
     <label class="opt"><input type="radio" name="was" value="alle"><div><b>Alle Häuser</b><span>Ein PDF mit je einer Seite pro Haus</span></div></label>
     <label class="opt"><input type="radio" name="was" value="ueber"><div><b>Übersicht</b><span>Alle Häuser nebeneinander, wie Uebersicht.pdf</span></div></label>
     <label class="f" style="margin-top:12px">Jahr<select id="sh-jahr"></select></label>
@@ -331,15 +344,39 @@ function renderHeute(){
       <div class="bins">${sorten.map(s=>`<div class="bin">${sIcon(s)}<span>${esc(s)}</span></div>`).join('')}</div>
       <ul class="who">${IDS.filter(id=>H[id]).map(id=>`<li${id===mein?' class="me"':''}><span class="muted">${kurz(id)}${id===mein?' · dein Haus':''}</span><b>${esc(n.wer[id]||'–')}</b></li>`).join('')}</ul></div>`;
   }
+  {const mo=montag(t),zeilen=IDS.filter(id=>H[id]&&H[id].bewohner?.length).map(id=>{const E=etagen(H[id]),w=treppeWoche(E,mo);return `<li><span class="d">${kurz(id)}${id===mein?'<small>dein Haus</small>':''}</span><span class="tr">${E.map((f,i)=>`<span><small>${esc(f.e)}</small>${esc(w[i])}</span>`).join('')}</span><span></span></li>`}).join('');
+   if(zeilen)html+=`<h2 class="sub">Treppenhaus diese Woche <span class="muted" style="font:500 14px Manrope,sans-serif">KW ${kw(mo)} · ${kurzD(mo)}–${kurzD(plusTage(mo,6))}</span></h2><ul class="next trp">${zeilen}</ul>`}
   if(letzte&&tage(t,letzte.d)<35)html+=`<div class="banner"><b>Die Terminliste endet am ${fmt(letzte.d)}.</b><br>Importiere den AWG-Kalender ${letzte.d.getFullYear()+1}, damit es nahtlos weitergeht.<br><button class="btn sm" data-go="verwaltung">Zur Verwaltung</button></div>`;
   if(kommend.length>1){html+=`<h2 class="sub">Danach</h2><ul class="next">${kommend.slice(1,7).map(a=>`<li><span class="d">${a.d.getDate()}. ${MON[a.d.getMonth()].slice(0,3)}<small>${WT[a.d.getDay()]} · KW ${kw(a.d)}</small></span><span class="icons">${[...a.s].map(s=>sIcon(s)).join('')}</span><span class="names">${IDS.filter(id=>H[id]).map(id=>esc(a.wer[id]||'–')).join('<br>')}</span></li>`).join('')}</ul>`}
   $('#heute').innerHTML=html;
 }
 
+/* ---------- Treppenhaus ---------- */
+/* Je Etage wechseln sich Links und Rechts woechentlich ab (erst Links). Bezugswoche: KW 1/2026 = Links. */
+const REF_MO=new Date(2025,11,29);
+const plusTage=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const montag=d=>plusTage(new Date(d.getFullYear(),d.getMonth(),d.getDate()),-((d.getDay()+6)%7));
+const isoJahr=m=>plusTage(m,3).getFullYear();
+function etagen(h){const m=new Map();for(const p of h.bewohner||[]){const w=String(p.wohnung||'').trim();const s=/links$/i.test(w)?'L':/rechts$/i.test(w)?'R':'X';
+  const e=w.replace(/\s*(links|rechts)$/i,'').trim()||'Sonstige';if(!m.has(e))m.set(e,{e,L:[],R:[],X:[]});m.get(e)[s].push(p)}return [...m.values()]}
+function treppeWoche(E,mo){const i=Math.round((mo-REF_MO)/6048e5),links=((i%2)+2)%2===0;
+  return E.map(f=>{const reihe=links?[...f.L,...f.R,...f.X]:[...f.R,...f.L,...f.X];const p=reihe.find(x=>aktiv(x,mo));return p?p.name:'–'})}
+function treppe(h,jahr){const E=etagen(h),rows=[];let mo=montag(new Date(jahr,0,4));
+  while(isoJahr(mo)===jahr){rows.push({mo:new Date(mo),so:plusTage(mo,6),kw:kw(mo),wer:treppeWoche(E,mo)});mo=plusTage(mo,7)}return {E,rows}}
+const kurzD=d=>String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.';
+
 /* ---------- Kalender ---------- */
 function segs(el,cur){el.innerHTML=IDS.map(id=>`<button data-h="${id}" aria-pressed="${id===cur}">${kurz(id)}</button>`).join('')}
+let kmode='abfall';
+function renderTreppe(h){const t=heute(),mo0=montag(t),j=isoJahr(mo0),jahre=[j];if(t.getMonth()===11)jahre.push(j+1);let html='';
+  if(!h.bewohner?.length){$('#kalender').innerHTML='<p class="empty">Noch keine Bewohner eingetragen.</p>';return}
+  for(const y of jahre){const {rows}=treppe(h,y),E=etagen(h);html+=`<h3 class="month">Treppenhaus ${y}</h3><ul class="wk">`+rows.map(r=>{const now=key(r.mo)===key(mo0),past=key(r.so)<key(t);
+    return `<li class="${past?'past':''} ${now?'now':''}" ${now?'id="k-now"':''}><span class="kw">${r.kw}</span><span class="zr">${kurzD(r.mo)}–${kurzD(r.so)}</span><span class="fl">${E.map((f,i)=>`<span><small>${esc(f.e)}</small>${esc(r.wer[i])}</span>`).join('')}</span></li>`}).join('')+'</ul>'}
+  html+='<p class="muted" style="font-size:13px;margin:16px 4px">Je Etage wechseln sich die Wohnungen links und rechts wöchentlich ab (Mo–So). Steht eine Wohnung leer, übernimmt die andere Seite.</p>';
+  $('#kalender').innerHTML=html}
 function renderKalender(){
-  segs($('#seg-k'),hausK);if(!hausK){$('#kalender').innerHTML='<p class="empty">Noch keine Häuser angelegt.</p>';return}const h=H[hausK];if(!h){$('#kalender').innerHTML='<p class="empty">Keine Daten.</p>';return}
+  document.querySelectorAll('#seg-m button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===kmode));$('#copy4').hidden=$('#ics').hidden=kmode!=='abfall';
+  segs($('#seg-k'),hausK);if(hausK&&H[hausK]&&kmode==='treppe'){renderTreppe(H[hausK]);return}if(!hausK){$('#kalender').innerHTML='<p class="empty">Noch keine Häuser angelegt.</p>';return}const h=H[hausK];if(!h){$('#kalender').innerHTML='<p class="empty">Keine Daten.</p>';return}
   const t=key(heute()),rows=plan(h);let next=rows.find(r=>key(r.d)>=t),m=-1,html='';
   if(!rows.length)html='<p class="empty">Noch keine Abholtermine. Importiere die AWG-Terminliste unter Verwaltung.</p>';
   for(const r of rows){const mm=r.d.getFullYear()*12+r.d.getMonth();
@@ -364,7 +401,7 @@ function renderVerwaltung(){
   const h=draft,si=startIdx(h),rows=plan(h),t=key(heute());
   const first=rows[0],last=rows[rows.length-1],rest=rows.filter(r=>key(r.d)>=t).length;
   $('#verwaltung').innerHTML=`
-  <div class="box"><h3>Bewohner</h3><p>Reihenfolge = Reihenfolge beim Rausstellen. Der grüne Punkt markiert den Rotationsstart.</p>
+  <div class="box"><h3>Bewohner</h3><p>Reihenfolge = Reihenfolge beim Rausstellen. Der grüne Punkt markiert den Rotationsstart. Für die Treppenhausreinigung die Wohnung als „EG Links“, „1. OG Rechts“ usw. eintragen.</p>
     <ul class="res">${h.bewohner.map((p,i)=>`<li>
       <div class="rhead"><span class="pos${i===si?' start':''}">${i+1}</span><input type="text" data-f="name" data-i="${i}" value="${esc(p.name)}" placeholder="Name" aria-label="Name">
       <button class="ib" data-up="${i}" aria-label="Nach oben">↑</button><button class="ib" data-dn="${i}" aria-label="Nach unten">↓</button></div>
@@ -459,19 +496,19 @@ function fontsEin(doc,f){if(!f){FF={t:['helvetica','bold'],r:['helvetica','norma
   FF={t:['Fraunces','normal'],r:['Manrope','normal'],b:['Manrope','bold']}}
 const sf=(doc,k,size,col)=>{doc.setFont(...FF[k]);doc.setFontSize(size);doc.setTextColor(...col)};
 function jahre(){const s=new Set();for(const id of IDS)for(const r of plan(H[id]||{bewohner:[],termine:[]}))s.add(r.d.getFullYear());return [...s].sort()}
-function oeffneDruck(){fertig=null;$('#sh-go').textContent='PDF erstellen';ladeJspdf().catch(()=>{});ladeFonts();const js=jahre();if(!js.length){toast('Keine Termine zum Drucken');return}
+function oeffneDruck(){fertig=null;$('#sh-go').textContent='PDF erstellen';ladeJspdf().catch(()=>{});ladeFonts();const y0=heute().getFullYear(),js=[...new Set([...jahre(),y0,y0+1])].sort();$('#sh-plan').value=kmode;
   const t=heute(),nx=IDS.flatMap(id=>plan(H[id])).map(r=>r.d).filter(d=>key(d)>=key(t)).sort((a,b)=>a-b)[0],def=(nx||t).getFullYear();
   $('#sh-jahr').innerHTML=js.map(j=>`<option${j===def?' selected':''}>${j}</option>`).join('');
-  $('#sh-haus').textContent='Abfallkalender '+kurz(hausK);$('#sheet').hidden=false}
+  $('#sh-haus').textContent=kurz(hausK);$('#sheet').hidden=false}
 function icons(doc,sorten,x,yMid,h){const seen=new Set();for(const s of sorten){const a=art(s);if(seen.has(a||s))continue;seen.add(a||s);
   const f=a&&ART[a][1];if(f&&ICONS[f]){const w=h*ASP[f];doc.addImage(ICONS[f],'PNG',x,yMid-h/2,w,h,f);x+=w+0.9}
   else{const col=a?ART[a][2]:'#666666';doc.setFillColor(col);doc.circle(x+h*.3,yMid,h*.3,'F');x+=h*.6+0.9}}}
 function fit(doc,t,w){t=latin(t);if(doc.getTextWidth(t)<=w)return t;while(t.length>1&&doc.getTextWidth(t+'.')>w)t=t.slice(0,-1);return t+'.'}
 /* Eine Seite im Stil der App: Fraunces-Titel, Salbei-Karten, Manrope-Text */
-function seite(doc,eyebrow,titel,head,widths,rows,hinweise,first){
+function seite(doc,eyebrow,titel,head,widths,rows,hinweise,first,o={}){const IC=o.icons??3,NC=o.centered??3;
   const W=297,gap=8,colW=widths.reduce((a,b)=>a+b,0),tot=colW*2+gap,x0=(W-tot)/2,hh=7,R=32,rad=3;
   const pages=[];for(let i=0;i<rows.length;i+=2*R)pages.push(rows.slice(i,i+2*R));if(!pages.length)pages.push([]);
-  const used=[];for(const r of rows)for(const s of r.cells[3]){const a=art(s)||s;if(!used.some(u=>(art(u)||u)===a))used.push(s)}
+  const used=[];if(IC>=0)for(const r of rows)for(const s of r.cells[IC]){const a=art(s)||s;if(!used.some(u=>(art(u)||u)===a))used.push(s)}
   pages.forEach((pg,pi)=>{if(!(first&&pi===0))doc.addPage('a4','landscape');
     doc.setFillColor(...C.head);doc.circle(W-14,-6,34,'F');
     sf(doc,'b',9.5,C.accDk);doc.text(latin(eyebrow)+(pages.length>1?` · Seite ${pi+1} von ${pages.length}`:''),x0,13.5);
@@ -480,14 +517,14 @@ function seite(doc,eyebrow,titel,head,widths,rows,hinweise,first){
     [pg.slice(0,per),pg.slice(per)].forEach((part,ci)=>{if(!part.length&&ci)return;const x=x0+ci*(colW+gap),yb=y0+hh+part.length*rh+1.2;yEnd=Math.max(yEnd,yb);
       doc.setFillColor(255,255,255);doc.setDrawColor(...C.line);doc.setLineWidth(.3);doc.roundedRect(x,y0,colW,yb-y0,rad,rad,'FD');
       doc.setFillColor(...C.head);doc.roundedRect(x+.15,y0+.15,colW-.3,hh,rad-.15,rad-.15,'F');doc.rect(x+.15,y0+hh/2,colW-.3,hh/2,'F');
-      sf(doc,'b',8,C.ink);let cx=x;head.forEach((h,i)=>{doc.text(latin(h),i<3?cx+widths[i]/2:cx+1.8,y0+hh/2+.2,{baseline:'middle',align:i<3?'center':'left'});cx+=widths[i]});
+      sf(doc,'b',8,C.ink);let cx=x;head.forEach((h,i)=>{doc.text(latin(h),i<NC?cx+widths[i]/2:cx+1.8,y0+hh/2+.2,{baseline:'middle',align:i<NC?'center':'left'});cx+=widths[i]});
       part.forEach((r,ri)=>{const y=y0+hh+.6+ri*rh,ym=y+rh/2;
         if(ri)doc.setDrawColor(...C.row),doc.setLineWidth(.2),doc.line(x+2,y,x+colW-2,y);
         if(r.nf){doc.setFillColor(...C.nf);doc.roundedRect(x+widths[0]+1,y+.55,widths[1]+widths[2]-2,rh-1.1,1.6,1.6,'F')}
         let cx=x;r.cells.forEach((c,i)=>{
-          if(i===3)icons(doc,c,cx+1.6,ym,3.9);
-          else{if(i===0)sf(doc,'r',7.5,C.muted);else if(i===1)sf(doc,r.nf?'b':'r',8.5,r.nf?C.nfInk:C.ink);else if(i===2)sf(doc,r.nf?'b':'r',8,r.nf?C.nfInk:C.muted);else sf(doc,'b',8.5,C.ink);
-            doc.text(fit(doc,c,widths[i]-2.8),i<3?cx+widths[i]/2:cx+1.8,ym+.15,{baseline:'middle',align:i<3?'center':'left'})}
+          if(i===IC)icons(doc,c,cx+1.6,ym,3.9);
+          else{if(i===0)sf(doc,'r',7.5,C.muted);else if(i===1)sf(doc,r.nf?'b':'r',8.5,r.nf?C.nfInk:C.ink);else if(i===2&&NC>2)sf(doc,r.nf?'b':'r',8,r.nf?C.nfInk:C.muted);else sf(doc,'b',8.5,C.ink);
+            doc.text(fit(doc,c,widths[i]-2.8),i<NC?cx+widths[i]/2:cx+1.8,ym+.15,{baseline:'middle',align:i<NC?'center':'left'})}
           cx+=widths[i]})})});
     if(used.length){const ly=yEnd+6.5;let lx=x0;used.forEach(s=>{icons(doc,[s],lx,ly,4.6);sf(doc,'r',8.5,C.muted);const n=latin(sName(s));doc.text(n,lx+4.8,ly+.2,{baseline:'middle'});lx+=4.8+doc.getTextWidth(n)+9})}
     let hy=Math.min(yEnd+15.5,196);sf(doc,'r',7.8,C.muted);
@@ -495,16 +532,23 @@ function seite(doc,eyebrow,titel,head,widths,rows,hinweise,first){
     sf(doc,'r',7,C.muted);doc.text('Stand: '+fmt(heute()),x0+tot,204,{align:'right'});
   })}
 function sIconP(s){const a=art(s);const src=a&&ICONS[ART[a][1]];return src?`<img src="${src}" alt="">`:''}
-function druckSeiten(eyebrow,titel,head,widths,rows,hinweise){const R=32,pages=[];for(let i=0;i<rows.length;i+=2*R)pages.push(rows.slice(i,i+2*R));if(!pages.length)pages.push([]);
+function druckSeiten(eyebrow,titel,head,widths,rows,hinweise,o={}){const IC=o.icons??3,CL=o.cls||['kw c','dt c','tg c'],R=32,pages=[];for(let i=0;i<rows.length;i+=2*R)pages.push(rows.slice(i,i+2*R));if(!pages.length)pages.push([]);
   const colW=widths.reduce((a,b)=>a+b,0),tot=colW*2+8,x0=(297-tot)/2;
-  const used=[];for(const r of rows)for(const s of r.cells[3]){const a=art(s)||s;if(!used.some(u=>(art(u)||u)===a))used.push(s)}
+  const used=[];if(IC>=0)for(const r of rows)for(const s of r.cells[IC]){const a=art(s)||s;if(!used.some(u=>(art(u)||u)===a))used.push(s)}
   const cg=`<colgroup>${widths.map(w=>`<col style="width:${w}mm">`).join('')}</colgroup>`;
-  const tab=(part,rh)=>`<table style="width:${colW}mm;--rh:${rh}mm">${cg}<thead><tr>${head.map((h,i)=>`<th${i<3?' class="c"':''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${part.map(r=>`<tr${r.nf?' class="nf"':''}>${r.cells.map((c,i)=>i===3?`<td>${[...new Map(c.map(s=>[art(s)||s,s])).values()].map(sIconP).join('')}</td>`:`<td class="${['kw c','dt c','tg c'][i]||'nm'}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const tab=(part,rh)=>`<table style="width:${colW}mm;--rh:${rh}mm">${cg}<thead><tr>${head.map((h,i)=>`<th${i<CL.length?' class="c"':''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${part.map(r=>`<tr${r.nf?' class="nf"':''}>${r.cells.map((c,i)=>i===IC?`<td>${[...new Map(c.map(s=>[art(s)||s,s])).values()].map(sIconP).join('')}</td>`:`<td class="${CL[i]||'nm'}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   return pages.map((pg,pi)=>{const per=Math.ceil(pg.length/2)||1,rh=Math.min(5,135/per).toFixed(2);return `<section class="pp"><div class="kreis"></div><div class="in" style="left:${x0}mm;width:${tot}mm"><p class="ey">${esc(eyebrow)}${pages.length>1?` · Seite ${pi+1} von ${pages.length}`:''}</p><h1>${esc(titel)}</h1>
     <div class="cols">${tab(pg.slice(0,per),rh)}${pg.length>per?tab(pg.slice(per),rh):''}</div>
     <div class="leg">${used.map(s=>`<span>${sIconP(s)}${esc(sName(s))}</span>`).join('')}</div>
     <div class="hw">${(hinweise||[]).map(h=>'* '+esc(h)).join('<br>')}</div></div><div class="st" style="right:${x0}mm">Stand: ${fmt(heute())}</div></section>`}).join('')}
+function treppeSeite(id,jahr){const {E,rows}=treppe(H[id],jahr),n=E.length||1,w=Math.max(18,Math.min(34,Math.floor((131-8-27)/n)));
+  return {head:['KW','Zeitraum',...E.map(f=>f.e)],widths:[8,27,...E.map(()=>w)],rows:rows.map(r=>({cells:[String(r.kw),kurzD(r.mo)+'–'+kurzD(r.so),...r.wer]}))}}
+const TR_HINWEIS=[];
 function druckeDirekt(){
+  if($('#sh-plan').value==='treppe'){const jahr=+$('#sh-jahr').value,was=document.querySelector('input[name=was]:checked').value,ids=was==='haus'?[hausK]:IDS.filter(id=>H[id]);
+    const titelVon=id=>String(H[id].titel||kurz(id)).replace(/^abfallkalender,?\s*/i,'')||kurz(id);
+    $('#druckbereich').innerHTML=ids.map(id=>{const s=treppeSeite(id,jahr);return druckSeiten('Treppenhausreinigung '+jahr,titelVon(id),s.head,s.widths,s.rows,TR_HINWEIS,{icons:-1,cls:['kw c','dt c']})}).join('');
+    $('#sheet').hidden=true;try{window.print()}catch(e){toast('Drucken nicht möglich – bitte „PDF erstellen“ nutzen')}return}
   const was=document.querySelector('input[name=was]:checked').value,jahr=+$('#sh-jahr').value;
   const nach=id=>plan(H[id]).filter(r=>r.d.getFullYear()===jahr);
   const zeilen=id=>nach(id).map(r=>({nf:r.d.getDay()!==5,cells:[String(kw(r.d)),fmt(r.d),WT[r.d.getDay()],r.s,r.wer||'– (alle leer) –']}));
@@ -525,7 +569,10 @@ async function druckePdf(){
     const nach=id=>plan(H[id]).filter(r=>r.d.getFullYear()===jahr);
     const hausZeilen=id=>nach(id).map(r=>({nf:r.d.getDay()!==5,cells:[String(kw(r.d)),fmt(r.d),WT[r.d.getDay()],r.s,r.wer||'– (alle leer) –']}));
     const hausTitel=id=>String(H[id].titel||kurz(id)).replace(/^abfallkalender,?\s*/i,'')||kurz(id);
-    if(was==='ueber'){const ids=IDS.filter(id=>H[id]),pl=ids.map(nach),basis=pl[0]||[];if(ids.length<2){toast('Für die Übersicht braucht es mindestens zwei Häuser');return}
+    if($('#sh-plan').value==='treppe'){const ids=was==='haus'?[hausK]:IDS.filter(id=>H[id]);
+      ids.forEach((id,i)=>{const s=treppeSeite(id,jahr);seite(doc,'Treppenhausreinigung '+jahr,hausTitel(id),s.head,s.widths,s.rows,TR_HINWEIS,i===0,{icons:-1,centered:2})});
+      name=ids.length>1?`Treppenhaus_alle_${jahr}.pdf`:`Treppenhaus_${kurz(ids[0]).slice(5)}_${jahr}.pdf`}
+    else if(was==='ueber'){const ids=IDS.filter(id=>H[id]),pl=ids.map(nach),basis=pl[0]||[];if(ids.length<2){toast('Für die Übersicht braucht es mindestens zwei Häuser');return}
       const rows=basis.map(r=>({nf:r.d.getDay()!==5,cells:[String(kw(r.d)),fmt(r.d),WT[r.d.getDay()],r.s,...pl.map(p=>{const m=p.find(x=>key(x.d)===key(r.d));return m?.wer||'–'})]}));
       seite(doc,'Abfallkalender '+jahr,'Übersicht – alle Häuser',['KW','Abholdatum','Tag','Tonnen',...ids.map(id=>'Nr. '+kurz(id).slice(5))],[8,20,8,19,...ids.map(()=>26)],rows,H[ids[0]]?.hinweise,true);name=`Uebersicht_${jahr}.pdf`}
     else{const ids=was==='alle'?IDS.filter(id=>H[id]):[hausK];
@@ -554,6 +601,7 @@ $('#heute').addEventListener('click',e=>{const b=e.target.closest('[data-go]');i
 $('#seg-k').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b){hausK=b.dataset.h;renderKalender();setTimeout(()=>$('#k-now')?.scrollIntoView({block:'center'}),30)}});
 $('#seg-v').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b||b.dataset.h===hausV)return;if(dirty){toast('Erst speichern oder verwerfen');return}hausV=b.dataset.h;draft=null;renderVerwaltung()});
 $('#copy4').addEventListener('click',kopiere4);
+$('#seg-m').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){kmode=b.dataset.m;renderKalender();setTimeout(()=>$('#k-now')?.scrollIntoView({block:'center'}),30)}});
 $('#ics').addEventListener('click',async()=>{if(!hausK)return;if(await teilen(new Blob([icsText(hausK)],{type:'text/calendar'}),'Abfall_'+kurz(hausK).replace(/\s+/g,'_')+'.ics'))toast('Termine mit Erinnerung am Vorabend um 18 Uhr')});
 $('#jump').addEventListener('click',()=>$('#k-now')?.scrollIntoView({block:'center',behavior:'smooth'}));
 const vw=$('#verwaltung');
