@@ -172,26 +172,31 @@ textarea{min-height:96px;resize:vertical}
   html,body{background:#fff!important;margin:0}
   body>*:not(#druckbereich){display:none!important}
   #druckbereich{display:block;color:#2B2E28;font-family:Manrope,system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .pp{position:relative;width:297mm;height:209mm;padding:9mm 11mm 7mm;box-sizing:border-box;overflow:hidden;break-after:page;page-break-after:always}
+  .pp{position:relative;width:297mm;height:209mm;overflow:hidden;break-after:page;page-break-after:always}
   .pp:last-child{break-after:auto;page-break-after:auto}
-  .pp .kreis{position:absolute;right:-20mm;top:-40mm;width:68mm;height:68mm;border-radius:50%;background:#E7F0E5}
-  .pp .ey{position:relative;font-weight:700;font-size:9.5pt;color:#56755C;margin:0}
-  .pp h1{position:relative;font-family:Fraunces,Georgia,serif;font-weight:600;font-size:23pt;line-height:1.1;margin:1mm 0 4mm;color:#2B2E28}
+  .pp .kreis{position:absolute;left:249mm;top:-40mm;width:68mm;height:68mm;border-radius:50%;background:#E7F0E5}
+  .pp .in{position:absolute;top:9.2mm}
+  .pp .ey{font-weight:700;font-size:9.5pt;line-height:4.5mm;height:4.5mm;color:#56755C;margin:0}
+  .pp h1{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:23pt;line-height:10mm;height:10mm;margin:0 0 6.3mm;color:#2B2E28;white-space:nowrap}
   .pp .cols{display:flex;gap:8mm;align-items:flex-start}
-  .pp table{flex:1;border-collapse:separate;border-spacing:0;border:.3mm solid #E4E4D9;border-radius:3mm;overflow:hidden;font-size:8.3pt;background:#fff}
-  .pp th{background:#E7F0E5;font-weight:700;text-align:left;padding:1.6mm 1.8mm;font-size:7.8pt}
-  .pp td{padding:0 1.8mm;height:4.85mm;border-top:.2mm solid #ECECE3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52mm}
-  .pp tr:nth-child(1) td{border-top:0}
+  .pp table{table-layout:fixed;border-collapse:separate;border-spacing:0;border:.3mm solid #E4E4D9;border-radius:3mm;overflow:hidden;background:#fff;flex:none}
+  .pp th{background:#E7F0E5;font-weight:700;font-size:8pt;height:7mm;padding:0 1.8mm;text-align:left;white-space:nowrap;overflow:hidden}
+  .pp td{height:5mm;padding:0 1.8mm;border-top:.2mm solid #ECECE3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:8.5pt;line-height:1}
+  .pp tbody tr:first-child td{border-top:0}
+  .pp tbody tr:last-child td{padding-bottom:.6mm}
   .pp th.c,.pp td.c{text-align:center}
-  .pp td.kw{color:#767A6E;font-size:7.3pt}
-  .pp td.tg{color:#767A6E}
+  .pp td.kw{color:#767A6E;font-size:7.5pt}
+  .pp td.dt,.pp td.tg,.pp td.kw{padding:0 .6mm;text-overflow:clip}
+  .pp td.tg{color:#767A6E;font-size:8pt}
   .pp td.nm{font-weight:700}
-  .pp tr.nf td.dt,.pp tr.nf td.tg{background:#F6E3C2;color:#6B4A12;font-weight:700}
-  .pp td img{height:3.9mm;vertical-align:middle;margin-right:.6mm}
-  .pp .leg{display:flex;flex-wrap:wrap;gap:2mm 8mm;margin-top:4mm;font-size:8.3pt;color:#767A6E}
-  .pp .leg img{height:4.4mm;vertical-align:middle;margin-right:1.2mm}
-  .pp .hw{margin-top:3mm;font-size:7.6pt;color:#767A6E;line-height:1.45}
-  .pp .st{position:absolute;right:11mm;bottom:5mm;font-size:7pt;color:#767A6E}
+  .pp tr.nf td.dt,.pp tr.nf td.tg{color:#6B4A12;font-weight:700;background:linear-gradient(#fff0 .55mm,#F6E3C2 .55mm,#F6E3C2 calc(100% - .55mm),#fff0 calc(100% - .55mm))}
+  .pp tr.nf td.dt{border-radius:1.6mm 0 0 1.6mm}
+  .pp tr.nf td.tg{border-radius:0 1.6mm 1.6mm 0}
+  .pp td img{height:3.9mm;vertical-align:middle;margin-right:.9mm}
+  .pp .leg{display:flex;flex-wrap:wrap;gap:2mm 9mm;margin-top:4.3mm;font-size:8.5pt;color:#767A6E;align-items:center}
+  .pp .leg img{height:4.6mm;vertical-align:middle;margin-right:1.4mm}
+  .pp .hw{margin-top:4mm;font-size:7.8pt;color:#767A6E;line-height:3.5mm}
+  .pp .st{position:absolute;bottom:4.5mm;font-size:7pt;color:#767A6E}
 }
 </style>
 
@@ -490,13 +495,15 @@ function seite(doc,eyebrow,titel,head,widths,rows,hinweise,first){
     sf(doc,'r',7,C.muted);doc.text('Stand: '+fmt(heute()),x0+tot,204,{align:'right'});
   })}
 function sIconP(s){const a=art(s);const src=a&&ICONS[ART[a][1]];return src?`<img src="${src}" alt="">`:''}
-function druckSeiten(eyebrow,titel,head,rows,hinweise){const R=26,pages=[];for(let i=0;i<rows.length;i+=2*R)pages.push(rows.slice(i,i+2*R));if(!pages.length)pages.push([]);
+function druckSeiten(eyebrow,titel,head,widths,rows,hinweise){const R=26,pages=[];for(let i=0;i<rows.length;i+=2*R)pages.push(rows.slice(i,i+2*R));if(!pages.length)pages.push([]);
+  const colW=widths.reduce((a,b)=>a+b,0),tot=colW*2+8,x0=(297-tot)/2;
   const used=[];for(const r of rows)for(const s of r.cells[3]){const a=art(s)||s;if(!used.some(u=>(art(u)||u)===a))used.push(s)}
-  const tab=part=>`<table><thead><tr>${head.map((h,i)=>`<th${i<3?' class="c"':''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${part.map(r=>`<tr${r.nf?' class="nf"':''}>${r.cells.map((c,i)=>i===3?`<td>${[...new Map(c.map(s=>[art(s)||s,s])).values()].map(sIconP).join('')}</td>`:`<td class="${['kw c','dt c','tg c'][i]||'nm'}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-  return pages.map((pg,pi)=>{const per=Math.ceil(pg.length/2)||1;return `<section class="pp"><div class="kreis"></div><p class="ey">${esc(eyebrow)}${pages.length>1?` · Seite ${pi+1} von ${pages.length}`:''}</p><h1>${esc(titel)}</h1>
-    <div class="cols">${tab(pg.slice(0,per))}${pg.length>per?tab(pg.slice(per)):'<div style="flex:1"></div>'}</div>
+  const cg=`<colgroup>${widths.map(w=>`<col style="width:${w}mm">`).join('')}</colgroup>`;
+  const tab=part=>`<table style="width:${colW}mm">${cg}<thead><tr>${head.map((h,i)=>`<th${i<3?' class="c"':''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${part.map(r=>`<tr${r.nf?' class="nf"':''}>${r.cells.map((c,i)=>i===3?`<td>${[...new Map(c.map(s=>[art(s)||s,s])).values()].map(sIconP).join('')}</td>`:`<td class="${['kw c','dt c','tg c'][i]||'nm'}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  return pages.map((pg,pi)=>{const per=Math.ceil(pg.length/2)||1;return `<section class="pp"><div class="kreis"></div><div class="in" style="left:${x0}mm;width:${tot}mm"><p class="ey">${esc(eyebrow)}${pages.length>1?` · Seite ${pi+1} von ${pages.length}`:''}</p><h1>${esc(titel)}</h1>
+    <div class="cols">${tab(pg.slice(0,per))}${pg.length>per?tab(pg.slice(per)):''}</div>
     <div class="leg">${used.map(s=>`<span>${sIconP(s)}${esc(sName(s))}</span>`).join('')}</div>
-    <div class="hw">${(hinweise||[]).map(h=>'* '+esc(h)).join('<br>')}</div><div class="st">Stand: ${fmt(heute())}</div></section>`}).join('')}
+    <div class="hw">${(hinweise||[]).map(h=>'* '+esc(h)).join('<br>')}</div></div><div class="st" style="right:${x0}mm">Stand: ${fmt(heute())}</div></section>`}).join('')}
 function druckeDirekt(){
   const was=document.querySelector('input[name=was]:checked').value,jahr=+$('#sh-jahr').value;
   const nach=id=>plan(H[id]).filter(r=>r.d.getFullYear()===jahr);
@@ -504,8 +511,8 @@ function druckeDirekt(){
   const titelVon=id=>String(H[id].titel||kurz(id)).replace(/^abfallkalender,?\s*/i,'')||kurz(id);let html='';
   if(was==='ueber'){const ids=IDS.filter(id=>H[id]);if(ids.length<2){toast('Für die Übersicht braucht es mindestens zwei Häuser');return}
     const pl=ids.map(nach),rows=(pl[0]||[]).map(r=>({nf:r.d.getDay()!==5,cells:[String(kw(r.d)),fmt(r.d),WT[r.d.getDay()],r.s,...pl.map(p=>p.find(x=>key(x.d)===key(r.d))?.wer||'–')]}));
-    html=druckSeiten('Abfallkalender '+jahr,'Übersicht – alle Häuser',['KW','Abholdatum','Tag','Tonnen',...ids.map(id=>'Nr. '+kurz(id).slice(5))],rows,H[ids[0]]?.hinweise)}
-  else{const ids=was==='alle'?IDS.filter(id=>H[id]):[hausK];html=ids.map(id=>druckSeiten('Abfallkalender '+jahr,titelVon(id),['KW','Abholdatum','Tag','Tonnen','Wer stellt raus'],zeilen(id),H[id].hinweise)).join('')}
+    html=druckSeiten('Abfallkalender '+jahr,'Übersicht – alle Häuser',['KW','Abholdatum','Tag','Tonnen',...ids.map(id=>'Nr. '+kurz(id).slice(5))],[8,20,8,19,...ids.map(()=>26)],rows,H[ids[0]]?.hinweise)}
+  else{const ids=was==='alle'?IDS.filter(id=>H[id]):[hausK];html=ids.map(id=>druckSeiten('Abfallkalender '+jahr,titelVon(id),['KW','Abholdatum','Tag','Tonnen','Wer stellt raus'],[9,23,9,23,52],zeilen(id),H[id].hinweise)).join('')}
   $('#druckbereich').innerHTML=html;$('#sheet').hidden=true;
   try{window.print()}catch(e){toast('Drucken nicht möglich – bitte „PDF erstellen“ nutzen')}}
 window.addEventListener('afterprint',()=>{$('#druckbereich').innerHTML=''});
