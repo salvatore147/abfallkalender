@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Abfall">
+<meta name="theme-color" content="#FBFAF6">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Abfallkalender</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>@font-face{font-family:Fraunces;src:url(fraunces-600.ttf) format("truetype");font-weight:500 700;font-display:swap}@font-face{font-family:Manrope;src:url(manrope-500.ttf) format("truetype");font-weight:300 550;font-display:swap}@font-face{font-family:Manrope;src:url(manrope-700.ttf) format("truetype");font-weight:551 900;font-display:swap}</style>
+<style>
+/* VOICE: ruhig, hausmeisterlich-freundlich, wie ein gut geführter Aushang im Treppenhaus
+   IDEA: der Abfallkalender am schwarzen Brett, als Taschenkarte fürs iPhone
+   PICTURE: die nächste Abholung als große Karte mit echten AWG-Tonnen und den drei Zuständigen
+   COLOUR/TYPE: Salbei #8FAE94 auf Papierweiß, Tinte #2B2E28; Fraunces für Überschriften, Manrope für Text
+   LAYOUT: eine Spalte, Tab-Leiste unten (Heute · Kalender · Verwaltung), Daumenreichweite */
+:root{color-scheme:light dark;
+--bg:light-dark(#FBFAF6,#1B1D19);--card:light-dark(#FFFFFF,#24271F);--ink:light-dark(#2B2E28,#ECEDE6);
+--muted:light-dark(#767A6E,#A2A698);--line:light-dark(#E4E4D9,#363A30);--acc:light-dark(#8FAE94,#9DBB94);
+--acc-ink:light-dark(#F4FAF4,#16200F);--soft:light-dark(#E7F0E5,#2D3A2B);--warn:light-dark(#F6E3C2,#4A3B1E);--warn-ink:light-dark(#6B4A12,#F1D9A8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.muted{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:calc(env(safe-area-inset-top) + 18px) max(18px,env(safe-area-inset-right)) 8px max(18px,env(safe-area-inset-left));max-width:640px;margin:0 auto}
+.top h1{font-size:30px}
+.top p{margin:4px 0 0;font-size:14px}
+.sync{display:inline-flex;align-items:center;gap:6px}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block}
+.sync.ok i{background:var(--acc)}
+main{max-width:640px;margin:0 auto;padding:8px max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 96px) max(16px,env(safe-area-inset-left))}
+.view[hidden]{display:none}
+</style>
+<header class="top">
+  <h1>Abfallkalender</h1>
+  <p class="muted"><span id="sync" class="sync"><i></i><span>Lade Daten …</span></span></p>
+</header>
+
+<main>
+
+<style>
+.hero{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 20px;margin-top:10px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:190px;height:190px;border-radius:50%;background:var(--soft);z-index:0}
+.hero>*{position:relative;z-index:1}
+.when{font-size:14px;font-weight:700;color:var(--acc)}
+.hero h2{font-size:clamp(30px,8vw,42px);margin:6px 0 4px}
+.hint{font-size:15px;margin:0}
+.bins{display:flex;flex-wrap:wrap;gap:14px;margin:18px 0 6px}
+.bin{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:600;width:72px;text-align:center}
+.bin img{height:64px;width:auto;filter:drop-shadow(0 4px 6px rgba(0,0,0,.12))}
+.bin .dot{width:44px;height:64px;border-radius:10px;display:block}
+.who{margin:16px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.who li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.who li:last-child{border-bottom:0;padding-bottom:0}
+.who li.me b{color:var(--acc)}
+.who b{font-size:17px}
+.banner{background:var(--warn);color:var(--warn-ink);border-radius:16px;padding:14px 16px;margin-top:14px;font-size:15px}
+.banner button{margin-top:10px}
+.sub{font-size:20px;margin:28px 2px 10px}
+.next{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:18px}
+.next li{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}
+.next li:last-child{border-bottom:0}
+.d{font-weight:700;line-height:1.15}.d small{display:block;font-weight:500;color:var(--muted);font-size:13px}
+.icons{display:flex;gap:3px;align-items:center}.icons img{height:28px}.icons .dot{width:16px;height:26px;border-radius:4px}
+.names{font-size:13px;color:var(--muted);text-align:right;line-height:1.35}
+.empty{padding:28px 18px;text-align:center;color:var(--muted)}
+</style>
+<section class="view" id="v-setup" hidden>
+  <div class="hero"><p class="when">Einrichtung</p><h2>Willkommen</h2>
+    <p class="hint">Füge den Zugangscode ein, den du bekommen hast. Danach siehst du die Abfallkalender aller Häuser – immer auf dem gleichen Stand wie die anderen.</p>
+    <label class="f" style="margin-top:16px">Zugangscode<textarea id="cfg-code" rows="3" placeholder="abfall:…" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></label>
+    <details style="margin-top:12px"><summary>Ich richte die App zum ersten Mal ein</summary>
+      <label class="f" style="margin-top:10px">Web-App-Adresse von Google<input type="text" id="cfg-u" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+      <label class="f" style="margin-top:8px">Geheimer Code aus dem Skript<input type="text" id="cfg-k" autocapitalize="off" autocorrect="off" spellcheck="false"></label></details>
+    <button class="btn pri" id="cfg-go" style="margin-top:16px;width:100%">Verbinden</button></div>
+</section>
+
+<section class="view" id="v-heute">
+  <div id="heute"><p class="empty">Lade Daten …</p></div>
+</section>
+
+<style>
+.seg{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin:10px 0 14px}
+.seg button{flex:1;min-height:40px;border:0;border-radius:10px;background:transparent;font-weight:600;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.month{font-family:Fraunces,Georgia,serif;font-size:18px;margin:18px 4px 8px}
+.cal{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.cal li{display:grid;grid-template-columns:34px 76px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);font-size:15px}
+.cal li:last-child{border-bottom:0}
+.cal .kw{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.cal .dt{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.cal .dt small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.cal .nf .dt{color:var(--warn-ink)}.cal .nf .dt small::after{content:" · kein Freitag"}
+.cal .past{opacity:.45}
+.cal .now{background:var(--soft)}
+.cal .nm{font-weight:600;text-align:right}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 92px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90vw}
+.toast.on{opacity:1}
+</style>
+<section class="view" id="v-kalender" hidden>
+  <div class="seg" id="seg-k" role="group" aria-label="Haus wählen"></div>
+  <div class="tools">
+    <button class="btn pri" id="druck">Drucken / PDF</button>
+    <button class="btn" id="ics">In iPhone-Kalender</button>
+    <button class="btn" id="copy4">Nächste 4 Wochen kopieren</button>
+    <button class="btn" id="jump">Zu heute</button>
+  </div>
+  <div id="kalender"></div>
+</section>
+
+<style>
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.box h3{font-size:19px;margin-bottom:4px}
+.box>p{margin:0 0 12px;font-size:14px;color:var(--muted)}
+.res{list-style:none;margin:0;padding:0}
+.res li{border-top:1px solid var(--line);padding:12px 0}
+.res li:first-child{border-top:0;padding-top:0}
+.rhead{display:flex;align-items:center;gap:8px}
+.rhead .pos{width:26px;height:26px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
+.rhead .pos.start{background:var(--acc);color:var(--acc-ink)}
+.rhead input{flex:1}
+.ib{width:40px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;flex:none}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);font-weight:600}
+input[type=text],input[type=date],select,textarea{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px}
+textarea{min-height:96px;resize:vertical}
+.chk{display:flex;align-items:center;gap:10px;font-size:15px;margin:10px 0}
+.chk input{width:22px;height:22px;accent-color:var(--acc)}
+.stat{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin-bottom:12px}
+.stat b{font-size:18px;display:block}
+.savebar{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 72px);display:flex;justify-content:center;gap:8px;padding:0 16px;z-index:15}
+.savebar[hidden]{display:none}
+.savebar .btn{box-shadow:0 6px 20px rgba(0,0,0,.18)}
+</style>
+<section class="view" id="v-verwaltung" hidden>
+  <div class="seg" id="seg-v" role="group" aria-label="Haus wählen"></div>
+  <div id="verwaltung"></div>
+  <input type="file" id="file" accept=".xlsx,.xls,.csv,text/csv,.json,application/json" hidden>
+</section>
+
+</main>
+
+<div class="savebar" id="savebar" hidden>
+  <button class="btn" id="discard">Verwerfen</button>
+  <button class="btn pri" id="save">Änderungen speichern</button>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgba(20,22,18,.42);display:flex;align-items:flex-end;justify-content:center;z-index:30}
+.sheet[hidden]{display:none}
+.panel{background:var(--bg);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:20px max(18px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 18px) max(18px,env(safe-area-inset-left));box-shadow:0 -10px 40px rgba(0,0,0,.2)}
+.panel h3{font-size:22px;margin-bottom:4px}
+.panel>p{margin:0 0 14px;font-size:14px;color:var(--muted)}
+.opt{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;cursor:pointer}
+.opt input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--acc);flex:none}
+.opt b{display:block;font-size:16px}.opt span{font-size:13px;color:var(--muted)}
+.opt:has(input:checked){border-color:var(--acc);background:var(--soft)}
+.prow{display:flex;gap:8px;margin-top:14px}.prow .btn{flex:1}
+</style>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sh-t">
+  <div class="panel">
+    <h3 id="sh-t">Liste drucken</h3>
+    <p>Erzeugt ein A4-PDF im Querformat. Auf dem iPhone danach im Teilen-Menü „Drucken“ wählen.</p>
+    <label class="opt"><input type="radio" name="was" value="haus" checked><div><b id="sh-haus">Abfallkalender Haus</b><span>Eine Seite mit Terminen und Zuständigen</span></div></label>
+    <label class="opt"><input type="radio" name="was" value="alle"><div><b>Alle Häuser</b><span>Ein PDF mit je einer Seite pro Haus</span></div></label>
+    <label class="opt"><input type="radio" name="was" value="ueber"><div><b>Übersicht</b><span>Alle Häuser nebeneinander, wie Uebersicht.pdf</span></div></label>
+    <label class="f" style="margin-top:12px">Jahr<select id="sh-jahr"></select></label>
+    <div class="prow"><button class="btn" id="sh-x">Abbrechen</button><button class="btn pri" id="sh-go">PDF erstellen</button></div>
+  </div>
+</div>
+
+<style>
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px max(8px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 6px) max(8px,env(safe-area-inset-left));z-index:10}
+nav.tabs button{flex:1;max-width:200px;min-height:54px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:600;color:var(--muted)}
+nav.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs button[aria-current=page]{color:var(--ink)}
+nav.tabs button[aria-current=page] svg{stroke:var(--acc)}
+nav.tabs[hidden]{display:none}
+details summary{cursor:pointer;font-weight:600;font-size:15px;min-height:32px}
+</style>
+<nav class="tabs" aria-label="Bereiche">
+  <button data-v="heute"><svg viewBox="0 0 24 24"><path d="M5 7h14l-1.3 13a1 1 0 0 1-1 .9H7.3a1 1 0 0 1-1-.9z"/><path d="M3.5 7h17M9 4h6"/></svg>Heute</button>
+  <button data-v="kalender"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Kalender</button>
+  <button data-v="verwaltung"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>Verwaltung</button>
+</nav>
+
+<script type="application/json" id="icons">{"graue_tonne":"data:image/png;base64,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","gelbe_tonne":"data:image/png;base64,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","biotonne":"data:image/png;base64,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","papiertonne":"data:image/png;base64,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","sperrmuell":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEQAAABgCAYAAACkLtSSAAACp0lEQVR42u3cu24TQRiG4Xd2Nz7EXgsik6QIoiCIBqVESNAgQkNDw+FaaJCAa6BA4gqSGgSioEXQECmiQClwwVlAQnAc27vzU9iB0BCj7MoO/j7JhaWRNX7m39mRZjSgKIqiKIqiKIqiKMp/HjdIo9WrnIscl7tGcBD/ZL/TX0pw9/gyG39rGw3yg2bcqBa51E4P5qgHQGrwPWUFeLBvEAdRK4GOz7HXBrZTsi7jx8DAOQihsFfbwUActp3CZjfzvv4eRQflELZSMMt+XqhOQOiwTEAA1tvwttnreA7FQSGAYzG8a0LXZwvvHMzXoBAOPN8oAhGIQAQiEIEIRCACEYhABCIQgQhEIAJRBCIQgQhEIAIRiEAEIhCBCEQg+4ml/TMROwdn0jEHKc6dIChVwENQrlI6ehJsDEHMQ1irM339DpWFC/g2VBcucuTabcJaHfPjViEGQalKGNeJajNgEMZ1wuoUQTkeSpVEw/RwASTrH2m9fka78ZI4hO03K3BojuTbe1wwZiA4sHaLz0s3mXAeF0Nr7Tmbay/AW34n/EZ6UnVg3v/53YaDMTrrEAdah2hhJhCBCEQgAhGIQBSBCEQgAhGIQAQiEIEIRCACEYhABDJeif7lSgtvue15/7ozxFv2u5guaxCjdyHJ7GQ+m2wGhK73mZ3M4UIVB1EAaWYVYhBPQDEk1yMKBhwu9tAthwpJMgNxRG5XL11/NEc1O4+37QKJAkjSvQt80DnkYbPDmY5R6d9a1S1HNBjawae9hzDxzJhRdmDOkSaeV6FnNbP5ZmmRJ5WIRW+wldCYnuJUa5Pu/IhJrAFhnWjjA48LAWdTwHs+uZTTV57SyOwt04VbzS73zWHm2Di/zI8Rfnt2lha5lxiPMCyFZinmqxYViqIoijJS+QmKj7uTA6EiTQAAAABJRU5ErkJggg==","tannenbaum":"data:image/png;base64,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"}</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ICONS=JSON.parse($('#icons').textContent);
+let IDS=[];
+const kurz=id=>{const m=String(id).match(/(\d+\s*[a-z]?)$/i);return 'Haus '+(m?m[1]:String(H[id]?.titel||id).replace(/^abfallkalender,?\s*/i,'').slice(0,14))};
+const WT=['So','Mo','Di','Mi','Do','Fr','Sa'];
+const WTL=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const VAKANT=['leer','leerstand','vakant','frei'];
+
+/* Abfallsorten wie in erstelle_abfallkalender.py */
+const SORTEN={'graue tonne':'grau','restmuell':'grau','restmüll':'grau','restmüll-50%':'grau','gelbe tonne':'gelb','gelber sack':'gelb','gelb':'gelb','papiertonne':'papier','blaue tonne':'papier','papier':'papier','biotonne':'bio','bio':'bio','sperrmuell':'sperr','sperrmüll':'sperr','tannenbaum':'baum','weihnachtsbaum':'baum','weihnachtsbaumabholung':'baum'};
+const ART={grau:['Graue Tonne','graue_tonne','#8f8f8f'],gelb:['Gelbe Tonne','gelbe_tonne','#e8c400'],papier:['Papiertonne','papiertonne','#3a6fb0'],bio:['Biotonne','biotonne','#5c8a3a'],sperr:['Sperrmüll','sperrmuell','#c76b1f'],baum:['Weihnachtsbäume','tannenbaum','#2f6b3a']};
+const art=s=>SORTEN[String(s).trim().toLowerCase()];
+const sName=s=>{const a=art(s);return a?ART[a][0]:s};
+const sIcon=(s,big)=>{const a=art(s);const src=a&&ICONS[ART[a][1]];return src?`<img src="${src}" alt="${esc(sName(s))}">`:`<span class="dot" style="background:${a?ART[a][2]:'#666'}" title="${esc(sName(s))}"></span>`};
+
+/* Datum */
+const parseD=t=>{t=String(t||'').trim();let m=t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);if(m)return new Date(+m[3],m[2]-1,+m[1]);m=t.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return new Date(+m[1],m[2]-1,+m[3]);return null};
+const fmt=d=>String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const key=d=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
+const heute=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
+const kw=d=>{const t=new Date(d);t.setDate(t.getDate()+3-((t.getDay()+6)%7));const w1=new Date(t.getFullYear(),0,4);return 1+Math.round(((t-w1)/864e5-3+((w1.getDay()+6)%7))/7)};
+const tage=(a,b)=>Math.round((b-a)/864e5);
+
+/* Rotation – 1:1 wie waehle_naechste_partei() */
+function aktiv(p,d){if(!String(p.name||'').trim())return false;const ba=parseD(p.bewohntAb),la=parseD(p.leerAb);
+  if(!ba&&!la)return !VAKANT.includes(String(p.status||'').trim().toLowerCase());
+  if(ba&&key(d)<key(ba))return false;if(la&&key(d)>=key(la))return false;return true}
+function startIdx(h){const w=String(h.rotation_start??'').trim();if(!w)return 0;
+  if(/^\d+$/.test(w)){const n=+w;return n>=1&&n<=h.bewohner.length?n-1:0}
+  const i=h.bewohner.findIndex(p=>String(p.name).trim().toLowerCase()===w.toLowerCase());return i<0?0:i}
+function plan(h){const by=new Map();for(const t of h.termine||[]){const d=parseD(t.d);if(!d)continue;const k=key(d);if(!by.has(k))by.set(k,{d,s:[]});by.get(k).s.push(t.s)}
+  const rows=[...by.values()].sort((a,b)=>a.d-b.d);const n=h.bewohner.length;let z=startIdx(h);
+  for(const r of rows){r.wer=null;for(let i=0;i<n;i++){const p=h.bewohner[z%n];z++;if(aktiv(p,r.d)){r.wer=p.name;break}}}
+  return rows}
+
+/* Zustand + Abgleich mit der Google-Tabelle */
+let H={},view='heute',hausK=null,hausV=null,draft=null,dirty=false;
+const clone=o=>JSON.parse(JSON.stringify(o));
+const LS=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const LSset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let CFG=LS('abfall-cfg'),mein=LS('abfall-mein')||'';
+function setH(n){H=n&&typeof n==='object'?n:{};IDS=Object.keys(H).sort((a,b)=>a.localeCompare(b,'de',{numeric:true}));
+  const pick=()=>IDS.includes(mein)?mein:IDS[0]||null;if(!IDS.includes(hausK))hausK=pick();if(!IDS.includes(hausV))hausV=pick();LSset('abfall-cache',H)}
+function syncText(t,ok){const s=$('#sync');s.className='sync'+(ok?' ok':'');s.lastElementChild.textContent=t}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3200)}
+const uhr=()=>new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+async function api(body){if(!CFG)throw {code:'cfg'};let r;
+  try{r=body?await fetch(CFG.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,key:CFG.k}),redirect:'follow'})
+    :await fetch(CFG.u+(CFG.u.includes('?')?'&':'?')+'key='+encodeURIComponent(CFG.k)+'&t='+Date.now(),{redirect:'follow'})}catch(e){throw {code:'netz'}}
+  let j;try{j=await r.json()}catch(e){throw {code:'antwort'}}
+  if(!j||!j.ok)throw {code:(j&&j.error)||'fehler',j};return j}
+let laedt=false;
+async function laden(still){if(!CFG||laedt)return;laedt=true;
+  try{const j=await api();setH(j.haeuser);syncText('Aktuell · '+uhr(),true);if(!dirty)draft=null;renderAll()}
+  catch(e){syncText(e.code==='code'?'Zugangscode stimmt nicht':'Offline – letzter Stand',false);if(!still)toast(e.code==='code'?'Der Zugangscode stimmt nicht':'Keine Verbindung – zeige letzten Stand')}
+  finally{laedt=false}}
+async function speichern(ids){
+  const haeuser=ids.filter(id=>H[id]).map(id=>({...clone(H[id]),basis:H[id].stand||''}));
+  try{const j=await api({action:'save',haeuser});setH(j.haeuser);syncText('Aktuell · '+uhr(),true);return true}
+  catch(e){if(e.code==='konflikt'&&e.j){setH(e.j.haeuser);toast('Inzwischen hat jemand anderes etwas geändert. Der neue Stand ist geladen – bitte noch einmal speichern.');return 'konflikt'}
+    setH(LS('abfall-cache'));toast(e.code==='code'?'Zugangscode stimmt nicht':'Keine Verbindung – nicht gespeichert');return false}}
+async function teilen(blob,name){const file=new File([blob],name,{type:blob.type});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return true}catch(e){if(e&&e.name==='AbortError')return false}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);return true}
+const zugangscode=()=>CFG?'abfall:'+btoa(JSON.stringify({u:CFG.u,k:CFG.k})):'';
+function liesCode(t){t=String(t||'').trim();if(!t.startsWith('abfall:'))return null;try{const o=JSON.parse(atob(t.slice(7)));return o.u&&o.k?{u:o.u,k:o.k}:null}catch(e){return null}}
+
+/* ---------- Heute ---------- */
+function renderHeute(){
+  const t=heute(),plans=IDS.filter(id=>H[id]).map(id=>({id,rows:plan(H[id])}));
+  const alle=new Map();for(const p of plans)for(const r of p.rows){const k=key(r.d);if(!alle.has(k))alle.set(k,{d:r.d,s:new Set(),wer:{}});const a=alle.get(k);r.s.forEach(x=>a.s.add(sName(x)));a.wer[p.id]=r.wer}
+  const kommend=[...alle.values()].filter(a=>key(a.d)>=key(t)).sort((a,b)=>a.d-b.d);
+  const letzte=[...alle.values()].sort((a,b)=>b.d-a.d)[0];
+  let html='';
+  if(!IDS.length){$('#heute').innerHTML=`<div class="hero"><p class="when">Noch leer</p><h2>Noch keine Häuser</h2><p class="hint">Unter Verwaltung die Startdatei importieren oder ein Haus anlegen.</p><div class="bins"></div><button class="btn pri" data-go="verwaltung">Zur Verwaltung</button></div>`;return}
+  if(!kommend.length){html=`<div class="hero"><p class="when">Keine weiteren Termine</p><h2>Terminliste leer</h2><p class="hint">Bitte unter Verwaltung die neue AWG-Terminliste importieren.</p></div>`}
+  else{
+    const n=kommend[0],diff=tage(t,n.d),vor=new Date(n.d);vor.setDate(vor.getDate()-1);
+    const wann=diff===0?'Heute':diff===1?'Morgen':'In '+diff+' Tagen';
+    const hint=diff===0?'Heute ist Abholung – die Tonnen müssen draußen stehen.':diff===1?'Heute Abend die Tonnen rausstellen.':`Am ${WTL[vor.getDay()]}abend rausstellen.`;
+    const sorten=[...n.s];
+    html=`<div class="hero"><p class="when">${wann} · KW ${kw(n.d)}</p><h2>${WTL[n.d.getDay()]}, ${n.d.getDate()}. ${MON[n.d.getMonth()]}</h2><p class="hint">${esc(hint)}</p>
+      <div class="bins">${sorten.map(s=>`<div class="bin">${sIcon(s)}<span>${esc(s)}</span></div>`).join('')}</div>
+      <ul class="who">${IDS.filter(id=>H[id]).map(id=>`<li${id===mein?' class="me"':''}><span class="muted">${kurz(id)}${id===mein?' · dein Haus':''}</span><b>${esc(n.wer[id]||'–')}</b></li>`).join('')}</ul></div>`;
+  }
+  if(letzte&&tage(t,letzte.d)<35)html+=`<div class="banner"><b>Die Terminliste endet am ${fmt(letzte.d)}.</b><br>Importiere den AWG-Kalender ${letzte.d.getFullYear()+1}, damit es nahtlos weitergeht.<br><button class="btn sm" data-go="verwaltung">Zur Verwaltung</button></div>`;
+  if(kommend.length>1){html+=`<h2 class="sub">Danach</h2><ul class="next">${kommend.slice(1,7).map(a=>`<li><span class="d">${a.d.getDate()}. ${MON[a.d.getMonth()].slice(0,3)}<small>${WT[a.d.getDay()]} · KW ${kw(a.d)}</small></span><span class="icons">${[...a.s].map(s=>sIcon(s)).join('')}</span><span class="names">${IDS.filter(id=>H[id]).map(id=>esc(a.wer[id]||'–')).join('<br>')}</span></li>`).join('')}</ul>`}
+  $('#heute').innerHTML=html;
+}
+
+/* ---------- Kalender ---------- */
+function segs(el,cur){el.innerHTML=IDS.map(id=>`<button data-h="${id}" aria-pressed="${id===cur}">${kurz(id)}</button>`).join('')}
+function renderKalender(){
+  segs($('#seg-k'),hausK);if(!hausK){$('#kalender').innerHTML='<p class="empty">Noch keine Häuser angelegt.</p>';return}const h=H[hausK];if(!h){$('#kalender').innerHTML='<p class="empty">Keine Daten.</p>';return}
+  const t=key(heute()),rows=plan(h);let next=rows.find(r=>key(r.d)>=t),m=-1,html='';
+  if(!rows.length)html='<p class="empty">Noch keine Abholtermine. Importiere die AWG-Terminliste unter Verwaltung.</p>';
+  for(const r of rows){const mm=r.d.getFullYear()*12+r.d.getMonth();
+    if(mm!==m){if(m>=0)html+='</ul>';html+=`<h3 class="month">${MON[r.d.getMonth()]} ${r.d.getFullYear()}</h3><ul class="cal">`;m=mm}
+    const cls=[r.d.getDay()!==5?'nf':'',key(r.d)<t?'past':'',r===next?'now':''].join(' ');
+    html+=`<li class="${cls}" ${r===next?'id="k-now"':''}><span class="kw">${kw(r.d)}</span><span class="dt">${fmt(r.d).slice(0,6)}<small>${WT[r.d.getDay()]}</small></span><span class="icons">${r.s.map(s=>sIcon(s)).join('')}</span><span class="nm">${esc(r.wer||'– (alle leer) –')}</span></li>`}
+  if(m>=0)html+='</ul>';
+  if(h.hinweise?.length)html+=`<p class="muted" style="font-size:13px;margin:16px 4px">${h.hinweise.map(x=>'* '+esc(x)).join('<br>')}</p>`;
+  $('#kalender').innerHTML=html;
+}
+function kopiere4(){
+  const h=H[hausK],t=heute(),bis=new Date(t);bis.setDate(bis.getDate()+28);
+  const rows=plan(h).filter(r=>key(r.d)>=key(t)&&key(r.d)<=key(bis));
+  const txt=[h.titel||kurz(hausK),...rows.map(r=>`${WT[r.d.getDay()]} ${fmt(r.d)} – ${[...new Set(r.s.map(sName))].join(', ')} – ${r.wer||'–'}`),'',...(h.hinweise||[]).map(x=>'* '+x)].join('\n');
+  navigator.clipboard.writeText(txt).then(()=>toast('Kopiert – z. B. in WhatsApp einfügen'),()=>toast('Kopieren nicht möglich'));
+}
+
+/* ---------- Verwaltung ---------- */
+function renderVerwaltung(){
+  segs($('#seg-v'),hausV);if(!hausV){$('#verwaltung').innerHTML=geraetBox();return}
+  if(!draft)draft=clone(H[hausV]||{bewohner:[],termine:[],hinweise:[]});
+  const h=draft,si=startIdx(h),rows=plan(h),t=key(heute());
+  const first=rows[0],last=rows[rows.length-1],rest=rows.filter(r=>key(r.d)>=t).length;
+  $('#verwaltung').innerHTML=`
+  <div class="box"><h3>Bewohner</h3><p>Reihenfolge = Reihenfolge beim Rausstellen. Der grüne Punkt markiert den Rotationsstart.</p>
+    <ul class="res">${h.bewohner.map((p,i)=>`<li>
+      <div class="rhead"><span class="pos${i===si?' start':''}">${i+1}</span><input type="text" data-f="name" data-i="${i}" value="${esc(p.name)}" placeholder="Name" aria-label="Name">
+      <button class="ib" data-up="${i}" aria-label="Nach oben">↑</button><button class="ib" data-dn="${i}" aria-label="Nach unten">↓</button></div>
+      <div class="grid2"><label class="f">Wohnung<input type="text" data-f="wohnung" data-i="${i}" value="${esc(p.wohnung)}"></label>
+      <label class="f">Status<select data-f="status" data-i="${i}"><option value="belegt"${VAKANT.includes(String(p.status).toLowerCase())?'':' selected'}>belegt</option><option value="leer"${VAKANT.includes(String(p.status).toLowerCase())?' selected':''}>leer</option></select></label>
+      <label class="f">Bewohnt ab<input type="date" data-f="bewohntAb" data-i="${i}" value="${p.bewohntAb&&parseD(p.bewohntAb)?iso(parseD(p.bewohntAb)):''}"></label>
+      <label class="f">Leerstand ab<input type="date" data-f="leerAb" data-i="${i}" value="${p.leerAb&&parseD(p.leerAb)?iso(parseD(p.leerAb)):''}"></label></div>
+      <div class="tools" style="margin:8px 0 0"><button class="btn sm" data-start="${i}">Als Rotationsstart</button><button class="btn sm" data-del="${i}">Entfernen</button></div>
+    </li>`).join('')}</ul>
+    <button class="btn" id="add" style="margin-top:12px">+ Partei hinzufügen</button></div>
+
+  <div class="box"><h3>Abholtermine</h3><p>AWG-Terminliste als .xlsx (wie awg-kalender-2026) oder .csv (Datum;Abfallsorte).</p>
+    <div class="stat"><span><b>${rows.length}</b>Termine</span><span><b>${first?fmt(first.d):'–'}</b>erster</span><span><b>${last?fmt(last.d):'–'}</b>letzter</span><span><b>${rest}</b>noch offen</span></div>
+    <label class="chk"><input type="checkbox" id="allH" checked>Für alle Häuser übernehmen</label>
+    <label class="chk"><input type="checkbox" id="anh">An bestehende Termine anhängen (statt ersetzen)</label>
+    <button class="btn pri" id="imp">Terminliste importieren</button></div>
+
+  <div class="box"><h3>Titel und Hinweise</h3><p>Ein Hinweis pro Zeile – erscheint unter dem Kalender.</p>
+    <label class="f">Titel<input type="text" id="titel" value="${esc(h.titel)}"></label>
+    <label class="f" style="margin-top:10px">Hinweise<textarea id="hinw">${esc((h.hinweise||[]).join('\n'))}</textarea></label>
+    ${h.stand?`<p class="muted" style="font-size:13px;margin:10px 0 0">Zuletzt gespeichert: ${esc(new Date(h.stand).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'}))}</p>`:''}
+    <div class="tools" style="margin:12px 0 0"><button class="btn sm" id="hdel">Dieses Haus löschen</button></div></div>`+geraetBox();
+}
+function geraetBox(){return `
+  <div class="box"><h3>Dieses iPhone</h3><p>„Mein Haus“ wird beim Öffnen zuerst gezeigt und auf der Startseite hervorgehoben.</p>
+    <label class="f">Mein Haus<select id="mein"><option value="">– keins –</option>${IDS.map(id=>`<option value="${esc(id)}"${id===mein?' selected':''}>${esc(kurz(id))}</option>`).join('')}</select></label>
+    <div class="tools" style="margin:12px 0 0"><button class="btn sm" id="neu">Jetzt neu laden</button><button class="btn sm" id="code">Zugangscode teilen</button><button class="btn sm" id="trenn">Verbindung trennen</button></div></div>
+  <div class="box"><h3>Häuser und Sicherung</h3><p>Startdatei oder Sicherung (.json) einlesen, eine Sicherung aller Häuser speichern oder ein weiteres Haus anlegen.</p>
+    <div class="tools"><button class="btn" id="jimp">Startdatei / Sicherung einlesen</button><button class="btn" id="jexp">Sicherung speichern</button></div>
+    <div class="rhead" style="margin-top:6px"><input type="text" id="nhaus" placeholder="z. B. Vogelsangstraße 10" aria-label="Neues Haus"><button class="btn sm" id="nadd">Anlegen</button></div></div>`}
+function markDirty(){dirty=true;$('#savebar').hidden=false}
+function clearDraft(){draft=null;dirty=false;$('#savebar').hidden=true}
+/* Import */
+let xlsxLib=null;
+function ladeXlsx(){return xlsxLib||(xlsxLib=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>ok(window.XLSX);s.onerror=()=>{xlsxLib=null;no()};document.head.appendChild(s)}))}
+function zeilenZuTerminen(rows){
+  let hi=rows.findIndex(r=>r.some(c=>/^datum$/i.test(String(c).trim())));const head=hi>=0?rows[hi].map(c=>String(c).trim().toLowerCase()):['datum','abfallsorte'];
+  const di=Math.max(0,head.indexOf('datum')),si=head.findIndex(c=>/ereignis|abfallsorte|sorte|art/.test(c));const out=[];
+  for(const r of rows.slice(hi+1)){let d=r[di];if(d instanceof Date)d=new Date(d.getFullYear(),d.getMonth(),d.getDate());else if(typeof d==='number')d=new Date(Math.round((d-25569)*864e5)),d=new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate());else d=parseD(d);
+    if(!d)continue;const teile=String(r[si<0?1:si]||'').split(/[,;]/).map(x=>x.trim()).filter(x=>x&&!x.startsWith('!'));const seen=new Set();
+    for(const x of teile){const a=art(x)||x;if(seen.has(a))continue;seen.add(a);out.push({d:fmt(d),s:/^restmüll-50%$/i.test(x)?'Restmüll':x})}}
+  return out}
+async function importiere(file){
+  if(/\.json$/i.test(file.name)||file.type==='application/json')return importiereJson(file);
+  try{let rows;
+    if(/\.csv$/i.test(file.name)||file.type==='text/csv'){const txt=await file.text();rows=txt.replace(/^\uFEFF/,'').split(/\r?\n/).filter(Boolean).map(l=>l.split(';'))}
+    else{const X=await ladeXlsx();const wb=X.read(await file.arrayBuffer(),{cellDates:true});rows=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''})}
+    const neu=zeilenZuTerminen(rows);if(!neu.length){toast('Keine Termine in der Datei gefunden');return}
+    const ids=$('#allH').checked?IDS:[hausV],anh=$('#anh').checked;
+    for(const id of ids){if(!H[id])continue;const base=anh?(H[id].termine||[]):[];const k=new Set(base.map(t=>t.d+'|'+(art(t.s)||t.s)));
+      H[id].termine=base.concat(neu.filter(t=>!k.has(t.d+'|'+(art(t.s)||t.s))))}
+    if(draft)draft.termine=clone(H[hausV].termine);
+    const ok=await speichern(ids);renderAll();if(ok===true)toast(`${new Set(neu.map(t=>t.d)).size} Abholtage importiert`);
+  }catch(e){toast('Datei konnte nicht gelesen werden')}
+}
+
+async function importiereJson(file){
+  try{const o=JSON.parse(await file.text());let list=o&&o.haeuser;if(list&&!Array.isArray(list))list=Object.values(list);
+    if(!Array.isArray(list)||!list.length){toast('Keine Häuser in der Datei');return}
+    const ids=[];for(const h of list){if(!h||!h.id||!Array.isArray(h.bewohner))continue;const id=String(h.id).replace(/[^\w.-]/g,'-');
+      H[id]={id,titel:String(h.titel||''),rotation_start:String(h.rotation_start??''),hinweise:Array.isArray(h.hinweise)?h.hinweise.map(String):[],
+        bewohner:h.bewohner.map(p=>({wohnung:String(p.wohnung||''),name:String(p.name||''),status:String(p.status||'belegt'),leerAb:String(p.leerAb||''),bewohntAb:String(p.bewohntAb||'')})),
+        termine:(h.termine||[]).filter(x=>x&&x.d&&x.s).map(x=>({d:String(x.d),s:String(x.s)})),stand:H[id]?.stand};ids.push(id)}
+    if(!ids.length){toast('Keine gültigen Häuser in der Datei');return}
+    clearDraft();const ok=await speichern(ids);renderAll();if(ok===true)toast(ids.length===1?'1 Haus eingelesen':ids.length+' Häuser eingelesen');
+  }catch(e){toast('Datei konnte nicht gelesen werden')}}
+async function exportiereJson(){const o={app:'abfallkalender',version:1,erstellt:new Date().toISOString(),haeuser:IDS.map(id=>{const h=clone(H[id]);delete h.stand;return h})};
+  await teilen(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),'Abfallkalender_Sicherung_'+iso(heute())+'.json')}
+function icsText(id){const h=H[id],t=heute(),p=n=>String(n).padStart(2,'0'),dd=d=>d.getFullYear()+p(d.getMonth()+1)+p(d.getDate());
+  const e=s=>String(s).replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n'),now=new Date(),stamp=now.getUTCFullYear()+p(now.getUTCMonth()+1)+p(now.getUTCDate())+'T'+p(now.getUTCHours())+p(now.getUTCMinutes())+'00Z';
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Abfallkalender//DE','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:'+e('Abfall '+kurz(id))];
+  for(const r of plan(h).filter(r=>key(r.d)>=key(t))){const n=new Date(r.d);n.setDate(n.getDate()+1);
+    L.push('BEGIN:VEVENT','UID:abfall-'+id+'-'+dd(r.d)+'@abfallkalender','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+dd(r.d),'DTEND;VALUE=DATE:'+dd(n),
+      'SUMMARY:'+e('Abfall '+kurz(id)+': '+[...new Set(r.s.map(sName))].join(', ')+' – '+(r.wer||'–')),'DESCRIPTION:'+e('Tonnen am Vorabend herausstellen. Zuständig: '+(r.wer||'–')),'TRANSP:TRANSPARENT',
+      'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e('Tonnen rausstellen – '+(r.wer||'–')),'TRIGGER:-PT6H','END:VALARM','END:VEVENT')}
+  L.push('END:VCALENDAR');return L.join('\r\n')}
+
+/* ---------- Drucken (PDF) ---------- */
+let pdfLib=null,dl=null;
+function ladeJspdf(){return pdfLib||(pdfLib=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=()=>ok(window.jspdf.jsPDF);s.onerror=()=>{pdfLib=null;no()};document.head.appendChild(s)}))}
+const latin=t=>{t=String(t??'').normalize('NFC');if(FF.r[0]==='helvetica')t=t.replace(/[–—]/g,'-').replace(/[„“]/g,'"').replace(/’/g,"'").replace(/…/g,'...');return t.replace(/[^\x00-\xff–—…„“’•€]/g,c=>c.normalize('NFD').replace(/[^\x00-\xff]/g,'')||'?')};
+const ASP={graue_tonne:104/184,gelbe_tonne:104/184,biotonne:104/184,papiertonne:104/184,sperrmuell:1767/2500,tannenbaum:1767/2500};
+const C={ink:[43,46,40],muted:[118,122,110],line:[228,228,217],row:[236,236,227],acc:[143,174,148],accDk:[86,117,92],head:[231,240,229],nf:[246,227,194],nfInk:[107,74,18]};
+let FONTS=null;
+const b64=buf=>{let s='',a=new Uint8Array(buf);for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s)};
+function ladeFonts(){return FONTS||(FONTS=Promise.all(['fraunces-600','manrope-500','manrope-700'].map(n=>fetch(''+n+'.ttf').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>[n,b64(b)]))).then(Object.fromEntries).catch(()=>{FONTS=null;return null}))}
+let FF={t:['helvetica','bold'],r:['helvetica','normal'],b:['helvetica','bold']};
+function fontsEin(doc,f){if(!f){FF={t:['helvetica','bold'],r:['helvetica','normal'],b:['helvetica','bold']};return}
+  doc.addFileToVFS('Fraunces.ttf',f['fraunces-600']);doc.addFont('Fraunces.ttf','Fraunces','normal');
+  doc.addFileToVFS('Manrope-M.ttf',f['manrope-500']);doc.addFont('Manrope-M.ttf','Manrope','normal');
+  doc.addFileToVFS('Manrope-B.ttf',f['manrope-700']);doc.addFont('Manrope-B.ttf','Manrope','bold');
+  FF={t:['Fraunces','normal'],r:['Manrope','normal'],b:['Manrope','bold']}}
+const sf=(doc,k,size,col)=>{doc.setFont(...FF[k]);doc.setFontSize(size);doc.setTextColor(...col)};
+function jahre(){const s=new Set();for(const id of IDS)for(const r of plan(H[id]||{bewohner:[],termine:[]}))s.add(r.d.getFullYear());return [...s].sort()}
+function oeffneDruck(){ladeJspdf().catch(()=>{});ladeFonts();const js=jahre();if(!js.length){toast('Keine Termine zum Drucken');return}
+  const t=heute(),nx=IDS.flatMap(id=>plan(H[id])).map(r=>r.d).filter(d=>key(d)>=key(t)).sort((a,b)=>a-b)[0],def=(nx||t).getFullYear();
+  $('#sh-jahr').innerHTML=js.map(j=>`<option${j===def?' selected':''}>${j}</option>`).join('');
+  $('#sh-haus').textContent='Abfallkalender '+kurz(hausK);$('#sheet').hidden=false}
+function icons(doc,sorten,x,yMid,h){const seen=new Set();for(const s of sorten){const a=art(s);if(seen.has(a||s))continue;seen.add(a||s);
+  const f=a&&ART[a][1];if(f&&ICONS[f]){const w=h*ASP[f];doc.addImage(ICONS[f],'PNG',x,yMid-h/2,w,h,f);x+=w+0.9}
+  else{const col=a?ART[a][2]:'#666666';doc.setFillColor(col);doc.circle(x+h*.3,yMid,h*.3,'F');x+=h*.6+0.9}}}
+function fit(doc,t,w){t=latin(t);if(doc.getTextWidth(t)<=w)return t;while(t.length>1&&doc.getTextWidth(t+'.')>w)t=t.slice(0,-1);return t+'.'}
+/* Eine Seite im Stil der App: Fraunces-Titel, Salbei-Karten, Manrope-Text */
+function seite(doc,eyebrow,titel,head,widths,rows,hinweise,first){
+  const W=297,gap=8,colW=widths.reduce((a,b)=>a+b,0),tot=colW*2+gap,x0=(W-tot)/2,rh=5.0,hh=7,R=27,rad=3;
+  const pages=[];for(let i=0;i<rows.length;i+=2*R)pages.push(rows.slice(i,i+2*R));if(!pages.length)pages.push([]);
+  const used=[];for(const r of rows)for(const s of r.cells[3]){const a=art(s)||s;if(!used.some(u=>(art(u)||u)===a))used.push(s)}
+  pages.forEach((pg,pi)=>{if(!(first&&pi===0))doc.addPage('a4','landscape');
+    doc.setFillColor(...C.head);doc.circle(W-14,-6,34,'F');
+    sf(doc,'b',9.5,C.accDk);doc.text(latin(eyebrow)+(pages.length>1?` · Seite ${pi+1} von ${pages.length}`:''),x0,13.5);
+    sf(doc,'t',23,C.ink);doc.text(latin(titel),x0,22.5);
+    const per=Math.ceil(pg.length/2)||1,y0=30;let yEnd=y0+hh;
+    [pg.slice(0,per),pg.slice(per)].forEach((part,ci)=>{if(!part.length&&ci)return;const x=x0+ci*(colW+gap),yb=y0+hh+part.length*rh+1.2;yEnd=Math.max(yEnd,yb);
+      doc.setFillColor(255,255,255);doc.setDrawColor(...C.line);doc.setLineWidth(.3);doc.roundedRect(x,y0,colW,yb-y0,rad,rad,'FD');
+      doc.setFillColor(...C.head);doc.roundedRect(x+.15,y0+.15,colW-.3,hh,rad-.15,rad-.15,'F');doc.rect(x+.15,y0+hh/2,colW-.3,hh/2,'F');
+      sf(doc,'b',8,C.ink);let cx=x;head.forEach((h,i)=>{doc.text(latin(h),i<3?cx+widths[i]/2:cx+1.8,y0+hh/2+.2,{baseline:'middle',align:i<3?'center':'left'});cx+=widths[i]});
+      part.forEach((r,ri)=>{const y=y0+hh+.6+ri*rh,ym=y+rh/2;
+        if(ri)doc.setDrawColor(...C.row),doc.setLineWidth(.2),doc.line(x+2,y,x+colW-2,y);
+        if(r.nf){doc.setFillColor(...C.nf);doc.roundedRect(x+widths[0]+1,y+.55,widths[1]+widths[2]-2,rh-1.1,1.6,1.6,'F')}
+        let cx=x;r.cells.forEach((c,i)=>{
+          if(i===3)icons(doc,c,cx+1.6,ym,3.9);
+          else{if(i===0)sf(doc,'r',7.5,C.muted);else if(i===1)sf(doc,r.nf?'b':'r',8.5,r.nf?C.nfInk:C.ink);else if(i===2)sf(doc,r.nf?'b':'r',8,r.nf?C.nfInk:C.muted);else sf(doc,'b',8.5,C.ink);
+            doc.text(fit(doc,c,widths[i]-2.8),i<3?cx+widths[i]/2:cx+1.8,ym+.15,{baseline:'middle',align:i<3?'center':'left'})}
+          cx+=widths[i]})})});
+    if(used.length){const ly=yEnd+6.5;let lx=x0;used.forEach(s=>{icons(doc,[s],lx,ly,4.6);sf(doc,'r',8.5,C.muted);const n=latin(sName(s));doc.text(n,lx+4.8,ly+.2,{baseline:'middle'});lx+=4.8+doc.getTextWidth(n)+9})}
+    let hy=Math.min(yEnd+15.5,196);sf(doc,'r',7.8,C.muted);
+    for(const h of hinweise||[]){const ls=doc.splitTextToSize('* '+latin(h),tot);doc.text(ls,x0,hy);hy+=ls.length*3.5}
+    sf(doc,'r',7,C.muted);doc.text('Stand: '+fmt(heute()),x0+tot,204,{align:'right'});
+  })}
+async function druckePdf(){
+  const was=document.querySelector('input[name=was]:checked').value,jahr=+$('#sh-jahr').value,btn=$('#sh-go');
+  btn.disabled=true;btn.textContent='Erstelle PDF …';
+  try{const [jsPDF,f]=await Promise.all([ladeJspdf(),ladeFonts()]);const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});fontsEin(doc,f);let name;
+    const nach=id=>plan(H[id]).filter(r=>r.d.getFullYear()===jahr);
+    const hausZeilen=id=>nach(id).map(r=>({nf:r.d.getDay()!==5,cells:[String(kw(r.d)),fmt(r.d),WT[r.d.getDay()],r.s,r.wer||'– (alle leer) –']}));
+    const hausTitel=id=>String(H[id].titel||kurz(id)).replace(/^abfallkalender,?\s*/i,'')||kurz(id);
+    if(was==='ueber'){const ids=IDS.filter(id=>H[id]),pl=ids.map(nach),basis=pl[0]||[];if(ids.length<2){toast('Für die Übersicht braucht es mindestens zwei Häuser');return}
+      const rows=basis.map(r=>({nf:r.d.getDay()!==5,cells:[String(kw(r.d)),fmt(r.d),WT[r.d.getDay()],r.s,...pl.map(p=>{const m=p.find(x=>key(x.d)===key(r.d));return m?.wer||'–'})]}));
+      seite(doc,'Abfallkalender '+jahr,'Übersicht – alle Häuser',['KW','Abholdatum','Tag','Tonnen',...ids.map(id=>'Nr. '+kurz(id).slice(5))],[8,20,8,19,...ids.map(()=>26)],rows,H[ids[0]]?.hinweise,true);name=`Uebersicht_${jahr}.pdf`}
+    else{const ids=was==='alle'?IDS.filter(id=>H[id]):[hausK];
+      ids.forEach((id,i)=>seite(doc,'Abfallkalender '+jahr,hausTitel(id),['KW','Abholdatum','Tag','Tonnen','Wer stellt raus'],[9,23,9,23,52],hausZeilen(id),H[id].hinweise,i===0));
+      name=was==='alle'?`Abfallkalender_alle_${jahr}.pdf`:`Abfallkalender_${kurz(hausK).slice(5)}_${jahr}.pdf`}
+    doc.setProperties({title:name.replace('.pdf','')});
+    const blob=doc.output('blob');
+    $('#sheet').hidden=true;if(await teilen(blob,name))toast('Im Teilen-Menü „Drucken“ wählen');
+  }catch(e){toast('PDF konnte nicht erstellt werden')}
+  finally{btn.disabled=false;btn.textContent='PDF erstellen'}}
+$('#druck').addEventListener('click',oeffneDruck);
+$('#sh-x').addEventListener('click',()=>$('#sheet').hidden=true);
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('#sheet').hidden=true});
+$('#sh-go').addEventListener('click',druckePdf);
+
+/* ---------- Navigation ---------- */
+function zeige(v){view=v;for(const s of ['setup','heute','kalender','verwaltung'])$('#v-'+s).hidden=s!==v;$('nav.tabs').hidden=v==='setup';
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));
+  $('#savebar').hidden=!(dirty&&v==='verwaltung');renderAll();window.scrollTo(0,0);
+  if(v==='kalender')setTimeout(()=>$('#k-now')?.scrollIntoView({block:'center'}),30)}
+function renderAll(){if(view==='heute')renderHeute();if(view==='kalender')renderKalender();if(view==='verwaltung')renderVerwaltung()}
+
+document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)zeige(b.dataset.v)});
+$('#heute').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)zeige(b.dataset.go)});
+$('#seg-k').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b){hausK=b.dataset.h;renderKalender();setTimeout(()=>$('#k-now')?.scrollIntoView({block:'center'}),30)}});
+$('#seg-v').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b||b.dataset.h===hausV)return;if(dirty){toast('Erst speichern oder verwerfen');return}hausV=b.dataset.h;draft=null;renderVerwaltung()});
+$('#copy4').addEventListener('click',kopiere4);
+$('#ics').addEventListener('click',async()=>{if(!hausK)return;if(await teilen(new Blob([icsText(hausK)],{type:'text/calendar'}),'Abfall_'+kurz(hausK).replace(/\s+/g,'_')+'.ics'))toast('Termine mit Erinnerung am Vorabend um 18 Uhr')});
+$('#jump').addEventListener('click',()=>$('#k-now')?.scrollIntoView({block:'center',behavior:'smooth'}));
+const vw=$('#verwaltung');
+vw.addEventListener('change',e=>{if(e.target.id==='mein'){mein=e.target.value;LSset('abfall-mein',mein);if(mein){hausK=mein;if(!dirty){hausV=mein;draft=null;renderVerwaltung()}}toast(mein?kurz(mein)+' ist jetzt dein Haus':'Kein Haus ausgewählt')}});
+vw.addEventListener('input',e=>{const el=e.target;if(!draft)return;
+  if(el.dataset.f){const p=draft.bewohner[+el.dataset.i];let v=el.value;if(el.type==='date')v=v?fmt(parseD(v)):'';p[el.dataset.f]=v;markDirty();if(el.tagName==='SELECT'||el.type==='date')renderVerwaltung()}
+  else if(el.id==='titel'){draft.titel=el.value;markDirty()}
+  else if(el.id==='hinw'){draft.hinweise=el.value.split('\n').map(x=>x.trim()).filter(Boolean);markDirty()}});
+vw.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='neu'){await laden();toast('Neu geladen');return}
+  if(b.id==='code'){const c=zugangscode();try{await navigator.clipboard.writeText(c);toast('Zugangscode kopiert – z. B. per WhatsApp schicken')}catch(x){toast('Kopieren nicht möglich')}return}
+  if(b.id==='trenn'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich trennen?';return}CFG=null;try{localStorage.removeItem('abfall-cfg');localStorage.removeItem('abfall-cache')}catch(x){}setH({});clearDraft();zeige('setup');return}
+  if(b.id==='jimp'){$('#file').click();return}
+  if(b.id==='jexp'){exportiereJson();return}
+  if(b.id==='nadd'){const n=$('#nhaus').value.trim();if(!n){toast('Bitte Straße und Hausnummer eingeben');return}
+    const id=n.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/straße|strasse/g,'str').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+    if(!id||H[id]){toast('Dieses Haus gibt es schon');return}if(dirty){toast('Erst speichern oder verwerfen');return}
+    const v=H[IDS[0]];H[id]={id,titel:'Abfallkalender, '+n,rotation_start:'',hinweise:v?clone(v.hinweise||[]):[],bewohner:[],termine:v?clone(v.termine||[]):[]};
+    if(await speichern([id])===true){hausV=id;hausK=id;draft=null;renderVerwaltung();toast(n+' angelegt – Termine von '+(v?kurz(v.id):'–')+' übernommen')}return}
+  if(b.id==='hdel'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich löschen? Nochmal tippen';return}
+    try{const j=await api({action:'delete',id:hausV});clearDraft();hausV=null;setH(j.haeuser);renderVerwaltung();toast('Haus gelöscht')}catch(x){toast('Keine Verbindung – nicht gelöscht')}return}
+  if(!draft)return;const d=b.dataset,L=draft.bewohner,si=startIdx(draft);
+  const mv=(i,j)=>{if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];if(si===i)draft.rotation_start=String(j+1);else if(si===j)draft.rotation_start=String(i+1);markDirty();renderVerwaltung()};
+  if(d.up)mv(+d.up,+d.up-1);else if(d.dn)mv(+d.dn,+d.dn+1);
+  else if(d.start){draft.rotation_start=String(+d.start+1);markDirty();renderVerwaltung()}
+  else if(d.del){const i=+d.del;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich entfernen?';return}
+    L.splice(i,1);if(i<si)draft.rotation_start=String(si);else if(i===si)draft.rotation_start=L.length?String(Math.min(si,L.length-1)+1):'';markDirty();renderVerwaltung()}
+  else if(b.id==='add'){L.push({wohnung:'',name:'',status:'belegt',leerAb:'',bewohntAb:''});markDirty();renderVerwaltung()}
+  else if(b.id==='imp')$('#file').click()});
+$('#file').addEventListener('change',e=>{const f=e.target.files[0];if(f)importiere(f);e.target.value=''});
+$('#discard').addEventListener('click',()=>{clearDraft();renderVerwaltung();toast('Änderungen verworfen')});
+$('#save').addEventListener('click',async()=>{const btn=$('#save');btn.disabled=true;draft.bewohner=draft.bewohner.filter(p=>p.name.trim()||p.wohnung.trim());
+  H[hausV]={...clone(draft),stand:H[hausV]?.stand};const ok=await speichern([hausV]);btn.disabled=false;
+  if(ok===true){clearDraft();renderAll();toast('Gespeichert – alle sehen jetzt den neuen Stand')}});
+
+/* ---------- Start ---------- */
+$('#cfg-go').addEventListener('click',async()=>{const btn=$('#cfg-go');let c=liesCode($('#cfg-code').value);
+  if(!c){const u=$('#cfg-u').value.trim(),k=$('#cfg-k').value.trim();if(/^https:\/\/script\.google(usercontent)?\.com\//.test(u)&&k)c={u,k}}
+  if(!c){toast('Bitte den Zugangscode einfügen (beginnt mit „abfall:“)');return}
+  btn.disabled=true;btn.textContent='Verbinde …';CFG=c;
+  try{const j=await api();LSset('abfall-cfg',CFG);setH(j.haeuser);syncText('Aktuell · '+uhr(),true);zeige(IDS.length?'heute':'verwaltung');toast(IDS.length?'Verbunden':'Verbunden – jetzt die Startdatei einlesen')}
+  catch(e){CFG=null;toast(e.code==='code'?'Der Code stimmt nicht':'Verbindung fehlgeschlagen – Adresse prüfen')}
+  finally{btn.disabled=false;btn.textContent='Verbinden'}});
+setH(LS('abfall-cache'));
+if(!CFG){zeige('setup');syncText('Nicht verbunden',false)}else{zeige('heute');syncText('Lade …',false);laden(true)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dirty)laden(true)});
+setInterval(()=>{if(!document.hidden&&!dirty&&view!=='verwaltung')laden(true)},60000);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
