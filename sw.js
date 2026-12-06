@@ -1,5 +1,5 @@
 // Offline-Speicher der App. Bei jeder neuen Version VERSION hochzaehlen.
-const VERSION = 'abfall-v2';
+const VERSION = 'abfall-v3';
 const DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'fraunces-600.ttf', 'manrope-500.ttf', 'manrope-700.ttf',
   'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {

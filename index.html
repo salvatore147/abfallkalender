@@ -423,7 +423,7 @@ function fontsEin(doc,f){if(!f){FF={t:['helvetica','bold'],r:['helvetica','norma
   FF={t:['Fraunces','normal'],r:['Manrope','normal'],b:['Manrope','bold']}}
 const sf=(doc,k,size,col)=>{doc.setFont(...FF[k]);doc.setFontSize(size);doc.setTextColor(...col)};
 function jahre(){const s=new Set();for(const id of IDS)for(const r of plan(H[id]||{bewohner:[],termine:[]}))s.add(r.d.getFullYear());return [...s].sort()}
-function oeffneDruck(){ladeJspdf().catch(()=>{});ladeFonts();const js=jahre();if(!js.length){toast('Keine Termine zum Drucken');return}
+function oeffneDruck(){fertig=null;$('#sh-go').textContent='PDF erstellen';ladeJspdf().catch(()=>{});ladeFonts();const js=jahre();if(!js.length){toast('Keine Termine zum Drucken');return}
   const t=heute(),nx=IDS.flatMap(id=>plan(H[id])).map(r=>r.d).filter(d=>key(d)>=key(t)).sort((a,b)=>a-b)[0],def=(nx||t).getFullYear();
   $('#sh-jahr').innerHTML=js.map(j=>`<option${j===def?' selected':''}>${j}</option>`).join('');
   $('#sh-haus').textContent='Abfallkalender '+kurz(hausK);$('#sheet').hidden=false}
@@ -458,7 +458,9 @@ function seite(doc,eyebrow,titel,head,widths,rows,hinweise,first){
     for(const h of hinweise||[]){const ls=doc.splitTextToSize('* '+latin(h),tot);doc.text(ls,x0,hy);hy+=ls.length*3.5}
     sf(doc,'r',7,C.muted);doc.text('Stand: '+fmt(heute()),x0+tot,204,{align:'right'});
   })}
+let fertig=null;
 async function druckePdf(){
+  if(fertig){const f=fertig;fertig=null;$('#sheet').hidden=true;$('#sh-go').textContent='PDF erstellen';if(await teilen(f.blob,f.name))toast('Im Teilen-Menü „Drucken“ wählen');return}
   const was=document.querySelector('input[name=was]:checked').value,jahr=+$('#sh-jahr').value,btn=$('#sh-go');
   btn.disabled=true;btn.textContent='Erstelle PDF …';
   try{const [jsPDF,f]=await Promise.all([ladeJspdf(),ladeFonts()]);const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});fontsEin(doc,f);let name;
@@ -472,14 +474,14 @@ async function druckePdf(){
       ids.forEach((id,i)=>seite(doc,'Abfallkalender '+jahr,hausTitel(id),['KW','Abholdatum','Tag','Tonnen','Wer stellt raus'],[9,23,9,23,52],hausZeilen(id),H[id].hinweise,i===0));
       name=was==='alle'?`Abfallkalender_alle_${jahr}.pdf`:`Abfallkalender_${kurz(hausK).slice(5)}_${jahr}.pdf`}
     doc.setProperties({title:name.replace('.pdf','')});
-    const blob=doc.output('blob');
-    $('#sheet').hidden=true;if(await teilen(blob,name))toast('Im Teilen-Menü „Drucken“ wählen');
+    fertig={blob:new Blob([doc.output('arraybuffer')],{type:'application/pdf'}),name};
   }catch(e){toast('PDF konnte nicht erstellt werden')}
-  finally{btn.disabled=false;btn.textContent='PDF erstellen'}}
+  finally{btn.disabled=false;btn.textContent=fertig?'PDF teilen / drucken':'PDF erstellen'}}
 $('#druck').addEventListener('click',oeffneDruck);
 $('#sh-x').addEventListener('click',()=>$('#sheet').hidden=true);
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('#sheet').hidden=true});
 $('#sh-go').addEventListener('click',druckePdf);
+$('#sheet').addEventListener('change',()=>{fertig=null;$('#sh-go').textContent='PDF erstellen'});
 
 /* ---------- Navigation ---------- */
 function zeige(v){view=v;for(const s of ['setup','heute','kalender','verwaltung'])$('#v-'+s).hidden=s!==v;$('nav.tabs').hidden=v==='setup';
