@@ -181,7 +181,7 @@ textarea{min-height:96px;resize:vertical}
   .pp .cols{display:flex;gap:8mm;align-items:flex-start}
   .pp table{table-layout:fixed;border-collapse:separate;border-spacing:0;border:.3mm solid #E4E4D9;border-radius:3mm;overflow:hidden;background:#fff;flex:none}
   .pp th{background:#E7F0E5;font-weight:700;font-size:8pt;height:7mm;padding:0 1.8mm;text-align:left;white-space:nowrap;overflow:hidden}
-  .pp td{height:5mm;padding:0 1.8mm;border-top:.2mm solid #ECECE3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:8.5pt;line-height:1}
+  .pp td{height:var(--rh,5mm);padding:0 1.8mm;border-top:.2mm solid #ECECE3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:8.5pt;line-height:1}
   .pp tbody tr:first-child td{border-top:0}
   .pp tbody tr:last-child td{padding-bottom:.6mm}
   .pp th.c,.pp td.c{text-align:center}
@@ -469,14 +469,14 @@ function icons(doc,sorten,x,yMid,h){const seen=new Set();for(const s of sorten){
 function fit(doc,t,w){t=latin(t);if(doc.getTextWidth(t)<=w)return t;while(t.length>1&&doc.getTextWidth(t+'.')>w)t=t.slice(0,-1);return t+'.'}
 /* Eine Seite im Stil der App: Fraunces-Titel, Salbei-Karten, Manrope-Text */
 function seite(doc,eyebrow,titel,head,widths,rows,hinweise,first){
-  const W=297,gap=8,colW=widths.reduce((a,b)=>a+b,0),tot=colW*2+gap,x0=(W-tot)/2,rh=5.0,hh=7,R=27,rad=3;
+  const W=297,gap=8,colW=widths.reduce((a,b)=>a+b,0),tot=colW*2+gap,x0=(W-tot)/2,hh=7,R=32,rad=3;
   const pages=[];for(let i=0;i<rows.length;i+=2*R)pages.push(rows.slice(i,i+2*R));if(!pages.length)pages.push([]);
   const used=[];for(const r of rows)for(const s of r.cells[3]){const a=art(s)||s;if(!used.some(u=>(art(u)||u)===a))used.push(s)}
   pages.forEach((pg,pi)=>{if(!(first&&pi===0))doc.addPage('a4','landscape');
     doc.setFillColor(...C.head);doc.circle(W-14,-6,34,'F');
     sf(doc,'b',9.5,C.accDk);doc.text(latin(eyebrow)+(pages.length>1?` · Seite ${pi+1} von ${pages.length}`:''),x0,13.5);
     sf(doc,'t',23,C.ink);doc.text(latin(titel),x0,22.5);
-    const per=Math.ceil(pg.length/2)||1,y0=30;let yEnd=y0+hh;
+    const per=Math.ceil(pg.length/2)||1,y0=30,rh=Math.min(5,135/per);let yEnd=y0+hh;
     [pg.slice(0,per),pg.slice(per)].forEach((part,ci)=>{if(!part.length&&ci)return;const x=x0+ci*(colW+gap),yb=y0+hh+part.length*rh+1.2;yEnd=Math.max(yEnd,yb);
       doc.setFillColor(255,255,255);doc.setDrawColor(...C.line);doc.setLineWidth(.3);doc.roundedRect(x,y0,colW,yb-y0,rad,rad,'FD');
       doc.setFillColor(...C.head);doc.roundedRect(x+.15,y0+.15,colW-.3,hh,rad-.15,rad-.15,'F');doc.rect(x+.15,y0+hh/2,colW-.3,hh/2,'F');
@@ -495,13 +495,13 @@ function seite(doc,eyebrow,titel,head,widths,rows,hinweise,first){
     sf(doc,'r',7,C.muted);doc.text('Stand: '+fmt(heute()),x0+tot,204,{align:'right'});
   })}
 function sIconP(s){const a=art(s);const src=a&&ICONS[ART[a][1]];return src?`<img src="${src}" alt="">`:''}
-function druckSeiten(eyebrow,titel,head,widths,rows,hinweise){const R=26,pages=[];for(let i=0;i<rows.length;i+=2*R)pages.push(rows.slice(i,i+2*R));if(!pages.length)pages.push([]);
+function druckSeiten(eyebrow,titel,head,widths,rows,hinweise){const R=32,pages=[];for(let i=0;i<rows.length;i+=2*R)pages.push(rows.slice(i,i+2*R));if(!pages.length)pages.push([]);
   const colW=widths.reduce((a,b)=>a+b,0),tot=colW*2+8,x0=(297-tot)/2;
   const used=[];for(const r of rows)for(const s of r.cells[3]){const a=art(s)||s;if(!used.some(u=>(art(u)||u)===a))used.push(s)}
   const cg=`<colgroup>${widths.map(w=>`<col style="width:${w}mm">`).join('')}</colgroup>`;
-  const tab=part=>`<table style="width:${colW}mm">${cg}<thead><tr>${head.map((h,i)=>`<th${i<3?' class="c"':''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${part.map(r=>`<tr${r.nf?' class="nf"':''}>${r.cells.map((c,i)=>i===3?`<td>${[...new Map(c.map(s=>[art(s)||s,s])).values()].map(sIconP).join('')}</td>`:`<td class="${['kw c','dt c','tg c'][i]||'nm'}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-  return pages.map((pg,pi)=>{const per=Math.ceil(pg.length/2)||1;return `<section class="pp"><div class="kreis"></div><div class="in" style="left:${x0}mm;width:${tot}mm"><p class="ey">${esc(eyebrow)}${pages.length>1?` · Seite ${pi+1} von ${pages.length}`:''}</p><h1>${esc(titel)}</h1>
-    <div class="cols">${tab(pg.slice(0,per))}${pg.length>per?tab(pg.slice(per)):''}</div>
+  const tab=(part,rh)=>`<table style="width:${colW}mm;--rh:${rh}mm">${cg}<thead><tr>${head.map((h,i)=>`<th${i<3?' class="c"':''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${part.map(r=>`<tr${r.nf?' class="nf"':''}>${r.cells.map((c,i)=>i===3?`<td>${[...new Map(c.map(s=>[art(s)||s,s])).values()].map(sIconP).join('')}</td>`:`<td class="${['kw c','dt c','tg c'][i]||'nm'}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  return pages.map((pg,pi)=>{const per=Math.ceil(pg.length/2)||1,rh=Math.min(5,135/per).toFixed(2);return `<section class="pp"><div class="kreis"></div><div class="in" style="left:${x0}mm;width:${tot}mm"><p class="ey">${esc(eyebrow)}${pages.length>1?` · Seite ${pi+1} von ${pages.length}`:''}</p><h1>${esc(titel)}</h1>
+    <div class="cols">${tab(pg.slice(0,per),rh)}${pg.length>per?tab(pg.slice(per),rh):''}</div>
     <div class="leg">${used.map(s=>`<span>${sIconP(s)}${esc(sName(s))}</span>`).join('')}</div>
     <div class="hw">${(hinweise||[]).map(h=>'* '+esc(h)).join('<br>')}</div></div><div class="st" style="right:${x0}mm">Stand: ${fmt(heute())}</div></section>`}).join('')}
 function druckeDirekt(){
