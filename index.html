@@ -372,7 +372,7 @@ function renderTreppe(h){const t=heute(),mo0=montag(t),j=isoJahr(mo0),jahre=[j];
   if(!h.bewohner?.length){$('#kalender').innerHTML='<p class="empty">Noch keine Bewohner eingetragen.</p>';return}
   for(const y of jahre){const {rows}=treppe(h,y),E=etagen(h);html+=`<h3 class="month">Treppenhaus ${y}</h3><ul class="wk">`+rows.map(r=>{const now=key(r.mo)===key(mo0),past=key(r.so)<key(t);
     return `<li class="${past?'past':''} ${now?'now':''}" ${now?'id="k-now"':''}><span class="kw">${r.kw}</span><span class="zr">${kurzD(r.mo)}–${kurzD(r.so)}</span><span class="fl">${E.map((f,i)=>`<span><small>${esc(f.e)}</small>${esc(r.wer[i])}</span>`).join('')}</span></li>`}).join('')+'</ul>'}
-  html+='<p class="muted" style="font-size:13px;margin:16px 4px">Je Etage wechseln sich die Wohnungen links und rechts wöchentlich ab (Mo–So). Steht eine Wohnung leer, übernimmt die andere Seite.</p>';
+  html+=`<p class="muted" style="font-size:13px;margin:16px 4px">${(h.treppe_hinweise||[]).map(x=>'* '+esc(x)).join('<br>')}${h.treppe_hinweise?.length?'<br><br>':''}Je Etage wechseln sich die Wohnungen links und rechts wöchentlich ab (Mo–So). Steht eine Wohnung leer, übernimmt die andere Seite.</p>`;
   $('#kalender').innerHTML=html}
 function renderKalender(){
   document.querySelectorAll('#seg-m button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===kmode));$('#copy4').hidden=$('#ics').hidden=kmode!=='abfall';
@@ -419,9 +419,10 @@ function renderVerwaltung(){
     <label class="chk"><input type="checkbox" id="anh">An bestehende Termine anhängen (statt ersetzen)</label>
     <button class="btn pri" id="imp">Terminliste importieren</button></div>
 
-  <div class="box"><h3>Titel und Hinweise</h3><p>Ein Hinweis pro Zeile – erscheint unter dem Kalender.</p>
+  <div class="box"><h3>Titel und Hinweise</h3><p>Ein Hinweis pro Zeile – erscheint unter dem jeweiligen Plan und auf dem Ausdruck.</p>
     <label class="f">Titel<input type="text" id="titel" value="${esc(h.titel)}"></label>
-    <label class="f" style="margin-top:10px">Hinweise<textarea id="hinw">${esc((h.hinweise||[]).join('\n'))}</textarea></label>
+    <label class="f" style="margin-top:10px">Hinweise Abfallkalender<textarea id="hinw">${esc((h.hinweise||[]).join('\n'))}</textarea></label>
+    <label class="f" style="margin-top:10px">Hinweise Treppenhausreinigung<textarea id="hinwT" placeholder="z. B. Treppe und Podest wischen, Geländer abwischen">${esc((h.treppe_hinweise||[]).join('\n'))}</textarea></label>
     ${h.stand?`<p class="muted" style="font-size:13px;margin:10px 0 0">Zuletzt gespeichert: ${esc(new Date(h.stand).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'}))}</p>`:''}
     <div class="tools" style="margin:12px 0 0"><button class="btn sm" id="hdel">Dieses Haus löschen</button></div></div>`+geraetBox();
 }
@@ -464,7 +465,7 @@ async function importiereJson(file){
     const ids=[];for(const h of list){if(!h||!h.id||!Array.isArray(h.bewohner))continue;const id=String(h.id).replace(/[^\w.-]/g,'-');
       H[id]={id,titel:String(h.titel||''),rotation_start:String(h.rotation_start??''),hinweise:Array.isArray(h.hinweise)?h.hinweise.map(String):[],
         bewohner:h.bewohner.map(p=>({wohnung:String(p.wohnung||''),name:String(p.name||''),status:String(p.status||'belegt'),leerAb:String(p.leerAb||''),bewohntAb:String(p.bewohntAb||'')})),
-        termine:(h.termine||[]).filter(x=>x&&x.d&&x.s).map(x=>({d:String(x.d),s:String(x.s)})),stand:H[id]?.stand};ids.push(id)}
+        termine:(h.termine||[]).filter(x=>x&&x.d&&x.s).map(x=>({d:String(x.d),s:String(x.s)})),treppe_hinweise:Array.isArray(h.treppe_hinweise)?h.treppe_hinweise.map(String):[],stand:H[id]?.stand};ids.push(id)}
     if(!ids.length){toast('Keine gültigen Häuser in der Datei');return}
     clearDraft();const ok=await speichern(ids);renderAll();if(ok===true)toast(ids.length===1?'1 Haus eingelesen':ids.length+' Häuser eingelesen');
   }catch(e){toast('Datei konnte nicht gelesen werden')}}
@@ -549,7 +550,7 @@ function treppeEtagen(id,jahr){const {E,rows}=treppe(H[id],jahr);
 function druckeDirekt(){
   if($('#sh-plan').value==='treppe'){const jahr=+$('#sh-jahr').value,was=document.querySelector('input[name=was]:checked').value,ids=was==='haus'?[hausK]:IDS.filter(id=>H[id]);
     const titelVon=id=>String(H[id].titel||kurz(id)).replace(/^abfallkalender,?\s*/i,'')||kurz(id);
-    $('#druckbereich').innerHTML=ids.map(id=>treppeEtagen(id,jahr).map(s=>druckSeiten('Treppenhausreinigung '+jahr,titelVon(id)+' · '+s.etage,s.head,s.widths,s.rows,TR_HINWEIS,{icons:-1,cls:['kw c','dt c']})).join('')).join('');
+    $('#druckbereich').innerHTML=ids.map(id=>treppeEtagen(id,jahr).map(s=>druckSeiten('Treppenhausreinigung '+jahr,titelVon(id)+' · '+s.etage,s.head,s.widths,s.rows,H[id].treppe_hinweise||[],{icons:-1,cls:['kw c','dt c']})).join('')).join('');
     $('#sheet').hidden=true;try{window.print()}catch(e){toast('Drucken nicht möglich – bitte „PDF erstellen“ nutzen')}return}
   const was=document.querySelector('input[name=was]:checked').value,jahr=+$('#sh-jahr').value;
   const nach=id=>plan(H[id]).filter(r=>r.d.getFullYear()===jahr);
@@ -572,7 +573,7 @@ async function druckePdf(){
     const hausZeilen=id=>nach(id).map(r=>({nf:r.d.getDay()!==5,cells:[String(kw(r.d)),fmt(r.d),WT[r.d.getDay()],r.s,r.wer||'– (alle leer) –']}));
     const hausTitel=id=>String(H[id].titel||kurz(id)).replace(/^abfallkalender,?\s*/i,'')||kurz(id);
     if($('#sh-plan').value==='treppe'){const ids=was==='haus'?[hausK]:IDS.filter(id=>H[id]);
-      let erste=true;ids.forEach(id=>treppeEtagen(id,jahr).forEach(s=>{seite(doc,'Treppenhausreinigung '+jahr,hausTitel(id)+' · '+s.etage,s.head,s.widths,s.rows,TR_HINWEIS,erste,{icons:-1,centered:2});erste=false}));
+      let erste=true;ids.forEach(id=>treppeEtagen(id,jahr).forEach(s=>{seite(doc,'Treppenhausreinigung '+jahr,hausTitel(id)+' · '+s.etage,s.head,s.widths,s.rows,H[id].treppe_hinweise||[],erste,{icons:-1,centered:2});erste=false}));
       name=ids.length>1?`Treppenhaus_alle_${jahr}.pdf`:`Treppenhaus_${kurz(ids[0]).slice(5)}_${jahr}.pdf`}
     else if(was==='ueber'){const ids=IDS.filter(id=>H[id]),pl=ids.map(nach),basis=pl[0]||[];if(ids.length<2){toast('Für die Übersicht braucht es mindestens zwei Häuser');return}
       const rows=basis.map(r=>({nf:r.d.getDay()!==5,cells:[String(kw(r.d)),fmt(r.d),WT[r.d.getDay()],r.s,...pl.map(p=>{const m=p.find(x=>key(x.d)===key(r.d));return m?.wer||'–'})]}));
@@ -611,7 +612,8 @@ vw.addEventListener('change',e=>{if(e.target.id==='mein'){mein=e.target.value;LS
 vw.addEventListener('input',e=>{const el=e.target;if(!draft)return;
   if(el.dataset.f){const p=draft.bewohner[+el.dataset.i];let v=el.value;if(el.type==='date')v=v?fmt(parseD(v)):'';p[el.dataset.f]=v;markDirty();if(el.tagName==='SELECT'||el.type==='date')renderVerwaltung()}
   else if(el.id==='titel'){draft.titel=el.value;markDirty()}
-  else if(el.id==='hinw'){draft.hinweise=el.value.split('\n').map(x=>x.trim()).filter(Boolean);markDirty()}});
+  else if(el.id==='hinw'){draft.hinweise=el.value.split('\n').map(x=>x.trim()).filter(Boolean);markDirty()}
+  else if(el.id==='hinwT'){draft.treppe_hinweise=el.value.split('\n').map(x=>x.trim()).filter(Boolean);markDirty()}});
 vw.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='neu'){await laden();toast('Neu geladen');return}
   if(b.id==='code'){const c=zugangscode();try{await navigator.clipboard.writeText(c);toast('Zugangscode kopiert – z. B. per WhatsApp schicken')}catch(x){toast('Kopieren nicht möglich')}return}
