@@ -164,6 +164,36 @@ textarea{min-height:96px;resize:vertical}
   <button class="btn pri" id="save">Änderungen speichern</button>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<div id="druckbereich" aria-hidden="true"></div>
+<style>
+#druckbereich{display:none}
+@media print{
+  @page{size:A4 landscape;margin:0}
+  html,body{background:#fff!important;margin:0}
+  body>*:not(#druckbereich){display:none!important}
+  #druckbereich{display:block;color:#2B2E28;font-family:Manrope,system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .pp{position:relative;width:297mm;height:209mm;padding:9mm 11mm 7mm;box-sizing:border-box;overflow:hidden;break-after:page;page-break-after:always}
+  .pp:last-child{break-after:auto;page-break-after:auto}
+  .pp .kreis{position:absolute;right:-20mm;top:-40mm;width:68mm;height:68mm;border-radius:50%;background:#E7F0E5}
+  .pp .ey{position:relative;font-weight:700;font-size:9.5pt;color:#56755C;margin:0}
+  .pp h1{position:relative;font-family:Fraunces,Georgia,serif;font-weight:600;font-size:23pt;line-height:1.1;margin:1mm 0 4mm;color:#2B2E28}
+  .pp .cols{display:flex;gap:8mm;align-items:flex-start}
+  .pp table{flex:1;border-collapse:separate;border-spacing:0;border:.3mm solid #E4E4D9;border-radius:3mm;overflow:hidden;font-size:8.3pt;background:#fff}
+  .pp th{background:#E7F0E5;font-weight:700;text-align:left;padding:1.6mm 1.8mm;font-size:7.8pt}
+  .pp td{padding:0 1.8mm;height:4.85mm;border-top:.2mm solid #ECECE3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52mm}
+  .pp tr:nth-child(1) td{border-top:0}
+  .pp th.c,.pp td.c{text-align:center}
+  .pp td.kw{color:#767A6E;font-size:7.3pt}
+  .pp td.tg{color:#767A6E}
+  .pp td.nm{font-weight:700}
+  .pp tr.nf td.dt,.pp tr.nf td.tg{background:#F6E3C2;color:#6B4A12;font-weight:700}
+  .pp td img{height:3.9mm;vertical-align:middle;margin-right:.6mm}
+  .pp .leg{display:flex;flex-wrap:wrap;gap:2mm 8mm;margin-top:4mm;font-size:8.3pt;color:#767A6E}
+  .pp .leg img{height:4.4mm;vertical-align:middle;margin-right:1.2mm}
+  .pp .hw{margin-top:3mm;font-size:7.6pt;color:#767A6E;line-height:1.45}
+  .pp .st{position:absolute;right:11mm;bottom:5mm;font-size:7pt;color:#767A6E}
+}
+</style>
 
 <style>
 .sheet{position:fixed;inset:0;background:rgba(20,22,18,.42);display:flex;align-items:flex-end;justify-content:center;z-index:30}
@@ -180,12 +210,13 @@ textarea{min-height:96px;resize:vertical}
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sh-t">
   <div class="panel">
     <h3 id="sh-t">Liste drucken</h3>
-    <p>Erzeugt ein A4-PDF im Querformat. Auf dem iPhone danach im Teilen-Menü „Drucken“ wählen.</p>
+    <p>A4 im Querformat, im Stil der App. „Drucken“ öffnet direkt den Druckdialog.</p>
     <label class="opt"><input type="radio" name="was" value="haus" checked><div><b id="sh-haus">Abfallkalender Haus</b><span>Eine Seite mit Terminen und Zuständigen</span></div></label>
     <label class="opt"><input type="radio" name="was" value="alle"><div><b>Alle Häuser</b><span>Ein PDF mit je einer Seite pro Haus</span></div></label>
     <label class="opt"><input type="radio" name="was" value="ueber"><div><b>Übersicht</b><span>Alle Häuser nebeneinander, wie Uebersicht.pdf</span></div></label>
     <label class="f" style="margin-top:12px">Jahr<select id="sh-jahr"></select></label>
-    <div class="prow"><button class="btn" id="sh-x">Abbrechen</button><button class="btn pri" id="sh-go">PDF erstellen</button></div>
+    <div class="prow"><button class="btn pri" id="sh-print">Drucken</button></div>
+    <div class="prow" style="margin-top:8px"><button class="btn" id="sh-x">Abbrechen</button><button class="btn" id="sh-go">PDF erstellen</button></div>
   </div>
 </div>
 
@@ -458,6 +489,26 @@ function seite(doc,eyebrow,titel,head,widths,rows,hinweise,first){
     for(const h of hinweise||[]){const ls=doc.splitTextToSize('* '+latin(h),tot);doc.text(ls,x0,hy);hy+=ls.length*3.5}
     sf(doc,'r',7,C.muted);doc.text('Stand: '+fmt(heute()),x0+tot,204,{align:'right'});
   })}
+function sIconP(s){const a=art(s);const src=a&&ICONS[ART[a][1]];return src?`<img src="${src}" alt="">`:''}
+function druckSeiten(eyebrow,titel,head,rows,hinweise){const R=26,pages=[];for(let i=0;i<rows.length;i+=2*R)pages.push(rows.slice(i,i+2*R));if(!pages.length)pages.push([]);
+  const used=[];for(const r of rows)for(const s of r.cells[3]){const a=art(s)||s;if(!used.some(u=>(art(u)||u)===a))used.push(s)}
+  const tab=part=>`<table><thead><tr>${head.map((h,i)=>`<th${i<3?' class="c"':''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${part.map(r=>`<tr${r.nf?' class="nf"':''}>${r.cells.map((c,i)=>i===3?`<td>${[...new Map(c.map(s=>[art(s)||s,s])).values()].map(sIconP).join('')}</td>`:`<td class="${['kw c','dt c','tg c'][i]||'nm'}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  return pages.map((pg,pi)=>{const per=Math.ceil(pg.length/2)||1;return `<section class="pp"><div class="kreis"></div><p class="ey">${esc(eyebrow)}${pages.length>1?` · Seite ${pi+1} von ${pages.length}`:''}</p><h1>${esc(titel)}</h1>
+    <div class="cols">${tab(pg.slice(0,per))}${pg.length>per?tab(pg.slice(per)):'<div style="flex:1"></div>'}</div>
+    <div class="leg">${used.map(s=>`<span>${sIconP(s)}${esc(sName(s))}</span>`).join('')}</div>
+    <div class="hw">${(hinweise||[]).map(h=>'* '+esc(h)).join('<br>')}</div><div class="st">Stand: ${fmt(heute())}</div></section>`}).join('')}
+function druckeDirekt(){
+  const was=document.querySelector('input[name=was]:checked').value,jahr=+$('#sh-jahr').value;
+  const nach=id=>plan(H[id]).filter(r=>r.d.getFullYear()===jahr);
+  const zeilen=id=>nach(id).map(r=>({nf:r.d.getDay()!==5,cells:[String(kw(r.d)),fmt(r.d),WT[r.d.getDay()],r.s,r.wer||'– (alle leer) –']}));
+  const titelVon=id=>String(H[id].titel||kurz(id)).replace(/^abfallkalender,?\s*/i,'')||kurz(id);let html='';
+  if(was==='ueber'){const ids=IDS.filter(id=>H[id]);if(ids.length<2){toast('Für die Übersicht braucht es mindestens zwei Häuser');return}
+    const pl=ids.map(nach),rows=(pl[0]||[]).map(r=>({nf:r.d.getDay()!==5,cells:[String(kw(r.d)),fmt(r.d),WT[r.d.getDay()],r.s,...pl.map(p=>p.find(x=>key(x.d)===key(r.d))?.wer||'–')]}));
+    html=druckSeiten('Abfallkalender '+jahr,'Übersicht – alle Häuser',['KW','Abholdatum','Tag','Tonnen',...ids.map(id=>'Nr. '+kurz(id).slice(5))],rows,H[ids[0]]?.hinweise)}
+  else{const ids=was==='alle'?IDS.filter(id=>H[id]):[hausK];html=ids.map(id=>druckSeiten('Abfallkalender '+jahr,titelVon(id),['KW','Abholdatum','Tag','Tonnen','Wer stellt raus'],zeilen(id),H[id].hinweise)).join('')}
+  $('#druckbereich').innerHTML=html;$('#sheet').hidden=true;
+  try{window.print()}catch(e){toast('Drucken nicht möglich – bitte „PDF erstellen“ nutzen')}}
+window.addEventListener('afterprint',()=>{$('#druckbereich').innerHTML=''});
 let fertig=null;
 async function druckePdf(){
   if(fertig){const f=fertig;fertig=null;$('#sheet').hidden=true;$('#sh-go').textContent='PDF erstellen';if(await teilen(f.blob,f.name))toast('Im Teilen-Menü „Drucken“ wählen');return}
@@ -481,6 +532,7 @@ $('#druck').addEventListener('click',oeffneDruck);
 $('#sh-x').addEventListener('click',()=>$('#sheet').hidden=true);
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('#sheet').hidden=true});
 $('#sh-go').addEventListener('click',druckePdf);
+$('#sh-print').addEventListener('click',druckeDirekt);
 $('#sheet').addEventListener('change',()=>{fertig=null;$('#sh-go').textContent='PDF erstellen'});
 
 /* ---------- Navigation ---------- */
