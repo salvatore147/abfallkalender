@@ -15,16 +15,26 @@ App liegt als Web-App auf dem Home-Bildschirm. Oberfläche und Texte auf Deutsch
 ## Hosting / Deploy
 - GitHub Pages aus `main` / root: https://salvatore147.github.io/abfallkalender/
 - Deploy = Dateien nach `main` pushen; Pages baut in ca. 1 Minute.
-- Das Repo ist **öffentlich**: keine Mieternamen, keine Zugangscodes, keine Startdateien committen.
+- Das Repo ist **öffentlich**: keine Mieternamen, kein Admin-Passwort, keine Startdateien committen.
+  Die Skript-Adresse (`SKRIPT` in `index.html`) steht bewusst im Repo – Lesen ist öffentlich (Entscheidung des Besitzers: keine sensiblen Daten).
+
+## Rollen
+- **Mieter**: Beim ersten Öffnen „Wer bist du?“ → Namen antippen (kein Code). Gespeichert in `localStorage` `abfall-ich` = `{h:Haus-id, n:Name}`.
+  Sieht nur die eigenen Einsätze: Tonnen-Termine (alle Abholtage des Hauses, eigene mit „Du“ markiert, keine fremden Namen),
+  eigene Treppenhaus-Wochen, Kalenderdatei nur mit eigenen Terminen. Tabs: Heute · Kalender · Ich. Kein Drucken, keine Verwaltung.
+  Steht der Name nach dem Laden nicht mehr in der Liste, kommt die Namensauswahl erneut.
+- **Hausverwaltung (Admin)**: Passwort, geprüft vom Skript (`action:'login'`), danach lokal in `abfall-admin` bis „Abmelden“.
+  Volle bisherige App: alle Häuser, Verwaltung, Import, Drucken/PDF. Tabs: Heute · Kalender · Verwaltung.
+- Die Einschränkung der Mieter ist nur Anzeige: die Daten (alle Namen) sind über die Skript-Adresse lesbar. Schreiben ist serverseitig geschützt.
 
 ## Daten (nicht im Repo)
 - Gemeinsamer Speicher: Google Apps Script Web-App („Abfallkalender Speicher“) im Google-Konto des Besitzers,
   schreibt in die Google-Tabelle „Abfallkalender Daten“, Blatt `Daten` (eine Zeile pro Haus: id | JSON | stand).
-- API: `GET <exec-url>?key=<code>` → `{ok, haeuser:{id:{…}}}`;
-  `POST` (Content-Type `text/plain`) `{key, action:'save', haeuser:[{…, basis:<stand>}]}` oder `{key, action:'delete', id}`.
+- API: `GET <exec-url>` (ohne Code) → `{ok, haeuser:{id:{…}}}`;
+  `POST` (Content-Type `text/plain`) `{pw, action:'login'}`, `{pw, action:'save', haeuser:[{…, basis:<stand>}]}` oder `{pw, action:'delete', id}`.
+  Falsches Passwort → `{ok:false, error:'pw'}`; nach 20 Fehlversuchen 15 Min. `error:'gesperrt'`.
   Konflikt: Server antwortet `{ok:false, error:'konflikt', haeuser}`, wenn `basis` nicht zum gespeicherten `stand` passt.
-- Die App speichert Adresse + Code nur lokal (`localStorage` `abfall-cfg`), eingegeben als Zugangscode `abfall:` + base64(JSON {u,k}).
-- Skript-Quelltext (`Code.gs`), Zugangscode und Startdatei liegen privat beim Besitzer (Ordner `webapp-einrichtung`), nicht hier.
+- Skript-Quelltext (`Code.gs`, enthält `ADMIN_PASSWORT`) und Startdatei liegen privat beim Besitzer (Ordner `webapp-einrichtung`), nicht hier.
 
 ## Datenmodell je Haus
 ```
@@ -47,13 +57,14 @@ App liegt als Web-App auf dem Home-Bildschirm. Oberfläche und Texte auf Deutsch
 - Direktdruck: `#druckbereich` + `@media print` (A4 quer, feste mm-Spaltenbreiten, `window.print()` synchron im Klick).
 - PDF: jsPDF mit eingebetteten Schriften, gleiches Raster wie der Direktdruck; Teilen über `navigator.share` in zwei Schritten
   (erst erstellen, dann teilen), damit iOS die Geste nicht verwirft.
+- Nur im Admin-Modus sichtbar.
 - Ein Jahr (auch 53 Termine/Wochen) muss auf **eine** Seite passen; bei mehr Zeilen werden sie niedriger.
 - Treppenhaus: ein Blatt pro Etage.
 
 ## Design „Ruhig“
 Salbei `#8FAE94`, Papier `#FBFAF6`, Tinte `#2B2E28`, Kopf `#E7F0E5`, Nicht-Freitag-Markierung `#F6E3C2`/`#6B4A12`.
-Überschriften Fraunces 600, Text Manrope. Tab-Leiste unten: Heute · Kalender · Verwaltung.
+Überschriften Fraunces 600, Text Manrope. Tab-Leiste unten: Heute · Kalender · Verwaltung (Admin) bzw. Ich (Mieter).
 
 ## Testen
-Kein Test-Framework. Bewährt: Playwright (Chromium) mit gemocktem `script.google.com` (route) und `page.pdf()` mit
+Kein Test-Framework. Schnell: Kopie der App mit `SKRIPT` auf einen kleinen lokalen Python-Server, der `/exec` (GET/POST, Passwort `test`) nachbildet. Bewährt: Playwright (Chromium) mit gemocktem `script.google.com` (route) und `page.pdf()` mit
 `emulate_media('print')`, um das Drucklayout zu prüfen; Seitenzahl mit `pdfinfo` kontrollieren.
