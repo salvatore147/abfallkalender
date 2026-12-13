@@ -1,0 +1,59 @@
+# Abfallkalender – Web-App (PWA)
+
+Familien-App für drei Mehrfamilienhäuser (Vogelsangstraße 2, 6, 8 in Wuppertal):
+Abfallkalender (wer stellt wann die Tonnen raus) und Treppenhausreinigung.
+Nutzer: Salvatore (Nr. 2), seine Mutter (Nr. 8), sein Schwager (Nr. 6). Alle auf dem iPhone,
+App liegt als Web-App auf dem Home-Bildschirm. Oberfläche und Texte auf Deutsch.
+
+## Aufbau
+- `index.html` – die ganze App (HTML, CSS, JS in einer Datei, kein Build-Schritt).
+- `sw.js` – Service Worker (Offline). **Bei jeder Änderung `VERSION` hochzählen** (`abfall-vN`), sonst sehen die iPhones die neue Version nicht.
+- `manifest.webmanifest`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` – App-Icon/Name.
+- `fraunces-600.ttf`, `manrope-500.ttf`, `manrope-700.ttf` – Schriften (Subset Latin-1), werden in die Seite und ins PDF eingebettet.
+- Bibliotheken von cdnjs: jsPDF 2.5.1 (PDF), SheetJS xlsx 0.18.5 (AWG-Import). Der Service Worker cacht sie.
+
+## Hosting / Deploy
+- GitHub Pages aus `main` / root: https://salvatore147.github.io/abfallkalender/
+- Deploy = Dateien nach `main` pushen; Pages baut in ca. 1 Minute.
+- Das Repo ist **öffentlich**: keine Mieternamen, keine Zugangscodes, keine Startdateien committen.
+
+## Daten (nicht im Repo)
+- Gemeinsamer Speicher: Google Apps Script Web-App („Abfallkalender Speicher“) im Google-Konto des Besitzers,
+  schreibt in die Google-Tabelle „Abfallkalender Daten“, Blatt `Daten` (eine Zeile pro Haus: id | JSON | stand).
+- API: `GET <exec-url>?key=<code>` → `{ok, haeuser:{id:{…}}}`;
+  `POST` (Content-Type `text/plain`) `{key, action:'save', haeuser:[{…, basis:<stand>}]}` oder `{key, action:'delete', id}`.
+  Konflikt: Server antwortet `{ok:false, error:'konflikt', haeuser}`, wenn `basis` nicht zum gespeicherten `stand` passt.
+- Die App speichert Adresse + Code nur lokal (`localStorage` `abfall-cfg`), eingegeben als Zugangscode `abfall:` + base64(JSON {u,k}).
+- Skript-Quelltext (`Code.gs`), Zugangscode und Startdatei liegen privat beim Besitzer (Ordner `webapp-einrichtung`), nicht hier.
+
+## Datenmodell je Haus
+```
+{ id, titel, rotation_start, hinweise[], treppe_hinweise[],
+  bewohner:[{wohnung:'EG Links', name, status:'belegt'|'leer', bewohntAb:'TT.MM.JJJJ', leerAb:'TT.MM.JJJJ'}],
+  termine:[{d:'TT.MM.JJJJ', s:'Restmüll'|'Gelb'|'Bio'|'Papier'|'Sperrmüll'|'Weihnachtsbaumabholung'}], stand }
+```
+
+## Fachliche Regeln
+- **Abfall-Rotation** (1:1 wie das ursprüngliche Python-Skript `erstelle_abfallkalender.py`): Termine je Datum gruppieren,
+  pro Abholtag die nächste aktive Partei in Listenreihenfolge, Start bei `rotation_start` (Zeilennummer, 1-basiert, oder Name).
+  Aktiv: Name nicht leer; mit Datumsangaben gilt `bewohntAb <= Datum < leerAb`, sonst Status nicht leer/leerstand/vakant/frei.
+- **Treppenhaus**: Etage aus `wohnung` („EG Links“ → Etage „EG“, Seite Links). Pro Etage wechseln Links/Rechts wöchentlich
+  (Mo–So), Bezugswoche KW 1/2026 (Mo 29.12.2025) = Links, läuft über Jahreswechsel durch. Ist die Seite nicht aktiv,
+  übernimmt die andere. Etage mit nur einer Wohnung: immer dieselbe Partei.
+- AWG-Import (.xlsx/.csv): Spalten Datum + Ereignis; mehrere Sorten kommagetrennt; Einträge mit „!“ ignorieren;
+  „Restmüll-50%“ zählt als Restmüll; Dubletten je Datum entfernen.
+
+## Drucken
+- Direktdruck: `#druckbereich` + `@media print` (A4 quer, feste mm-Spaltenbreiten, `window.print()` synchron im Klick).
+- PDF: jsPDF mit eingebetteten Schriften, gleiches Raster wie der Direktdruck; Teilen über `navigator.share` in zwei Schritten
+  (erst erstellen, dann teilen), damit iOS die Geste nicht verwirft.
+- Ein Jahr (auch 53 Termine/Wochen) muss auf **eine** Seite passen; bei mehr Zeilen werden sie niedriger.
+- Treppenhaus: ein Blatt pro Etage.
+
+## Design „Ruhig“
+Salbei `#8FAE94`, Papier `#FBFAF6`, Tinte `#2B2E28`, Kopf `#E7F0E5`, Nicht-Freitag-Markierung `#F6E3C2`/`#6B4A12`.
+Überschriften Fraunces 600, Text Manrope. Tab-Leiste unten: Heute · Kalender · Verwaltung.
+
+## Testen
+Kein Test-Framework. Bewährt: Playwright (Chromium) mit gemocktem `script.google.com` (route) und `page.pdf()` mit
+`emulate_media('print')`, um das Drucklayout zu prüfen; Seitenzahl mit `pdfinfo` kontrollieren.
