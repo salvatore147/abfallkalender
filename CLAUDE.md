@@ -17,10 +17,10 @@ App liegt als Web-App auf dem Home-Bildschirm. Oberfläche und Texte auf Deutsch
 - GitHub Pages aus `main` / root: https://salvatore147.github.io/abfallkalender/
 - Deploy = Dateien nach `main` pushen; Pages baut in ca. 1 Minute.
 - Das Repo ist **öffentlich**: keine Mieternamen, kein Admin-Passwort, keine Startdateien committen.
-  Die Skript-Adresse (`SKRIPT` in `index.html`) steht bewusst im Repo – Lesen ist öffentlich (Entscheidung des Besitzers: keine sensiblen Daten).
+  Die Skript-Adresse (`SKRIPT` in `index.html`) steht im Repo. Lesen geht nur mit Haus-Code (`GET ?h=<code>` → nur dieses Haus) oder als Hausverwaltung per `POST {action:"load", pw}` (alle Häuser + `codes`). Codes liegen in den Skripteigenschaften als `code|<haus-id>` (10 Zeichen, zufällig, `codes_()` legt fehlende an); `POST {action:"neuercode", id, pw}` erzeugt einen neuen.
 
 ## Rollen
-- **Mieter**: Beim ersten Öffnen zwei Schritte: erst Haus wählen (Karten in Hausfarbe), dann „Wer bist du?“ → Namen antippen (kein Code). Gespeichert in `localStorage` `abfall-ich` = `{h:Haus-id, n:Name}`.
+- **Mieter**: Kommen über den QR-Code ihres Hauses (`?h=<code>`, Code gemerkt in `abfall-code`, die Adresse behält `?h=`, damit „Zum Home-Bildschirm“ ihn mitnimmt; manifest ohne `start_url`). Keine Hausauswahl (Datenschutz) – nur „Wer bist du?“ → Namen antippen. Ohne/mit ungültigem Code: „Bitte QR-Code scannen“. Gespeichert in `localStorage` `abfall-ich` = `{h:Haus-id, n:Name}`. QR-Code je Haus: Verwaltung → „QR-Code für die Mieter“ (Bild speichern, Link kopieren, neuer Code) und unten rechts auf jedem gedruckten Hauskalender (nicht auf der Übersicht). QR-Bibliothek: qrcode-generator 1.4.4 von cdnjs.
   Sieht nur die eigenen Einsätze: Tonnen-Termine (alle Abholtage des Hauses; im Kalender mit den Namen der anderen Mieter, eigene als „Du“ hervorgehoben; unter Heute nur „Du“-Markierung),
   Kein Kalender-Export (.ics) in der Oberfläche – bewusst entfernt, die Mieter sollen in die App schauen (Funktionen `meinIcs`/`icsText` sind noch im Code). **Keine Treppenhaus-Termine in der Mieter-Ansicht** (Wunsch des Besitzers; nur Admin sieht/druckt sie). Tabs: Heute · Kalender · Ich. Kein Drucken, keine Verwaltung.
   Steht der Name nach dem Laden nicht mehr in der Liste, kommt die Namensauswahl erneut.
