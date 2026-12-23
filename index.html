@@ -148,7 +148,6 @@ main{max-width:640px;margin:0 auto;padding:8px max(16px,env(safe-area-inset-righ
     <button class="btn pri" id="druck">Drucken / PDF</button>
     <button class="btn" id="ics">In iPhone-Kalender</button>
     <button class="btn" id="copy4">Nächste 4 Wochen kopieren</button>
-    <button class="btn" id="jump">Zu heute</button>
   </div>
   <div id="kalender"></div>
 </section>
@@ -411,7 +410,7 @@ function renderMeinKalender(){const m=meinePerson();if(!m){$('#kalender').innerH
   for(const r of rows){const mm=r.d.getFullYear()*12+r.d.getMonth();
     if(mm!==mm0){if(mm0>=0)html+='</ul>';html+=`<h3 class="month">${MON[r.d.getMonth()]} ${r.d.getFullYear()}</h3><ul class="cal">`;mm0=mm}
     const mine=gleich(r.wer,name),cls=[r.d.getDay()!==5?'nf':'',key(r.d)<k?'past':'',r===next?'now':'',mine?'mine':''].join(' ');
-    html+=`<li class="${cls}" ${r===next?'id="k-now"':''}><span class="kw">${kw(r.d)}</span><span class="dt">${fmt(r.d).slice(0,6)}<small>${WT[r.d.getDay()]}</small></span><span class="icons">${r.s.map(s=>sIcon(s)).join('')}</span><span class="nm">${mine?'Du':''}</span></li>`}
+    html+=`<li class="${cls}" ${r===next?'id="k-now"':''}><span class="kw">${kw(r.d)}</span><span class="dt">${fmt(r.d).slice(0,6)}<small>${WT[r.d.getDay()]}</small></span><span class="icons">${r.s.map(s=>sIcon(s)).join('')}</span><span class="nm">${mine?'Du':esc(r.wer||'–')}</span></li>`}
   if(mm0>=0)html+='</ul>';
   if(H[id].hinweise?.length)html+=`<p class="muted" style="font-size:13px;margin:16px 4px">${H[id].hinweise.map(x=>'* '+esc(x)).join('<br>')}</p>`;
   $('#kalender').innerHTML=html}
@@ -740,7 +739,6 @@ $('#copy4').addEventListener('click',kopiere4);
 $('#seg-m').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){kmode=b.dataset.m;renderKalender();setTimeout(()=>$('#k-now')?.scrollIntoView({block:'center'}),30)}});
 $('#ics').addEventListener('click',async()=>{if(!istAdmin()){const m=meinePerson();if(m&&await teilen(new Blob([meinIcs()],{type:'text/calendar'}),'Meine_Termine.ics'))toast('Deine Termine mit Erinnerung am Vorabend um 18 Uhr');return}
   if(!hausK)return;if(await teilen(new Blob([icsText(hausK)],{type:'text/calendar'}),'Abfall_'+kurz(hausK).replace(/\s+/g,'_')+'.ics'))toast('Termine mit Erinnerung am Vorabend um 18 Uhr')});
-$('#jump').addEventListener('click',()=>$('#k-now')?.scrollIntoView({block:'center',behavior:'smooth'}));
 const vw=$('#verwaltung');
 vw.addEventListener('change',e=>{if(e.target.id==='farbe'&&draft){draft.farbe=e.target.value;markDirty();farbeJetzt='';farbeAnwenden(FARBEN[draft.farbe]);return}
   if(e.target.id==='mein'){mein=e.target.value;LSset('abfall-mein',mein);if(mein){hausK=mein;if(!dirty){hausV=mein;draft=null;renderVerwaltung()}}toast(mein?kurz(mein)+' ist jetzt dein Haus':'Kein Haus ausgewählt')}});
