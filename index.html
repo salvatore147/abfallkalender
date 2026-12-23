@@ -814,8 +814,13 @@ setInterval(()=>{if(!document.hidden&&!dirty&&view!=='verwaltung')laden(true)},6
 if(pushOK()&&'Notification' in window&&Notification.permission!=='denied')osLaden();
 /* Updates: beim Zurückholen der App nach neuer Version fragen und dann einmal neu laden */
 if('serviceWorker' in navigator){const hatteSW=!!navigator.serviceWorker.controller;let neu=false;
-  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{});
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hatteSW||neu||dirty)return;neu=true;location.reload()})}
+  /* Vorhandene Registrierung (auch die von OneSignal mit ?appId=…) nur aktualisieren, nicht neu anmelden – sonst wechseln sich beide ab */
+  navigator.serviceWorker.getRegistration().then(r=>r||navigator.serviceWorker.register('sw.js',{updateViaCache:'none'})).then(reg=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hatteSW||neu||dirty)return;neu=true;
+    let t=0;try{t=+sessionStorage.getItem('swReload')||0}catch(e){}
+    if(Date.now()-t<60000)return; /* höchstens einmal pro Minute neu laden */
+    try{sessionStorage.setItem('swReload',String(Date.now()))}catch(e){}
+    location.reload()})}
 }
 </script>
 </body>

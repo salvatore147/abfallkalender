@@ -1,7 +1,7 @@
 // Benachrichtigungen (OneSignal Web Push) – muss ganz oben stehen
 try { importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js'); } catch (e) {}
 // Offline-Speicher der App. Bei jeder neuen Version VERSION hochzaehlen.
-const VERSION = 'abfall-v20';
+const VERSION = 'abfall-v21';
 const DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'fraunces-600.ttf', 'manrope-500.ttf', 'manrope-700.ttf',
   'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
