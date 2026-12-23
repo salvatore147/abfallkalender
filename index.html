@@ -94,14 +94,19 @@ main{max-width:640px;margin:0 auto;padding:8px max(16px,env(safe-area-inset-righ
 <style>
 .namen{display:flex;flex-wrap:wrap;gap:8px}
 .namen .btn{min-height:48px;font-size:16px}
+.haeuser{display:grid;gap:10px;margin-bottom:14px}
+.hausw{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:12px 16px;border-radius:16px;border:1px solid var(--line);background:var(--card);text-align:left;font-weight:600;font-size:17px}
+.hausw i{width:34px;height:34px;border-radius:50%;flex:none}
+.hausw small{display:block;font-weight:500;font-size:13px;color:var(--muted)}
+.zurueck{margin-top:12px}
 .du{color:var(--acc-t);font-weight:700}
 .cal .mine{box-shadow:inset 4px 0 var(--acc)}
 .cal .mine .nm{color:var(--acc-t)}
 .next .me-tag{font-size:14px;font-weight:700;color:var(--acc-t);text-align:right}
 </style>
 <section class="view" id="v-wer" hidden>
-  <div class="hero"><p class="when">Willkommen</p><h2>Wer bist du?</h2>
-    <p class="hint">Tippe auf deinen Namen. Danach zeigt dir die App nur deine eigenen Termine.</p></div>
+  <div class="hero"><p class="when" id="wer-schritt">Willkommen · Schritt 1 von 2</p><h2 id="wer-titel">In welchem Haus wohnst du?</h2>
+    <p class="hint" id="wer-hint">Tippe auf dein Haus. Danach wählst du deinen Namen.</p></div>
   <div id="wer" style="margin-top:14px"></div>
   <button class="btn" id="zuadmin" style="width:100%">Hausverwaltung (mit Passwort)</button>
 </section>
@@ -417,11 +422,18 @@ function meinIcs(){const m=meinePerson();if(!m)return '';const {id,p}=m,name=Str
   const ev=(uid,von,bis,titel,text,trigger)=>L.push('BEGIN:VEVENT','UID:'+uid+'@abfallkalender','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+dd(von),'DTEND;VALUE=DATE:'+dd(bis),'SUMMARY:'+e(titel),'DESCRIPTION:'+e(text),'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(titel),'TRIGGER:'+trigger,'END:VALARM','END:VEVENT');
   for(const r of plan(H[id]).filter(r=>key(r.d)>=key(t)&&gleich(r.wer,name)))ev('ich-abfall-'+id+'-'+dd(r.d),r.d,plusTage(r.d,1),'Tonnen rausstellen: '+einzeln(r.s).map(sName).join(', '),'Am Vorabend herausstellen.','-PT6H');
   L.push('END:VCALENDAR');return L.join('\r\n')}
+let werHaus=null;
 function renderWer(){
-  if(!IDS.length){$('#wer').innerHTML=`<p class="empty">${SKRIPT?'Lade Namen …':'Die App ist noch nicht mit dem Speicher verbunden.'}</p>`;return}
+  if(!IDS.length){$('#wer').innerHTML=`<p class="empty">${SKRIPT?'Lade Häuser …':'Die App ist noch nicht mit dem Speicher verbunden.'}</p>`;return}
   const t=heute(),wohnt=p=>{if(!String(p.name||'').trim())return false;const la=parseD(p.leerAb);if(la)return key(la)>key(t);return !!p.bewohntAb||!VAKANT.includes(String(p.status||'').trim().toLowerCase())};
-  $('#wer').innerHTML=IDS.filter(id=>H[id]).map(id=>{const ps=(H[id].bewohner||[]).filter(wohnt);if(!ps.length)return '';
-    return `<div class="box"><h3>${esc(hTitel(id))}</h3><div class="namen">${ps.map(p=>`<button class="btn" data-wh="${esc(id)}" data-wn="${esc(String(p.name).trim())}">${esc(String(p.name).trim())}</button>`).join('')}</div></div>`}).join('')}
+  const ids=IDS.filter(id=>H[id]&&(H[id].bewohner||[]).some(wohnt));if(werHaus&&!ids.includes(werHaus))werHaus=null;
+  farbeSetzen(werHaus);
+  if(!werHaus){$('#wer-schritt').textContent='Willkommen · Schritt 1 von 2';$('#wer-titel').textContent='In welchem Haus wohnst du?';$('#wer-hint').textContent='Tippe auf dein Haus. Danach wählst du deinen Namen.';
+    $('#wer').innerHTML=`<div class="haeuser">${ids.map(id=>{const f=FARBEN[farbeVon(id)];return `<button class="hausw" data-hs="${esc(id)}"><i style="background:${f.acc[0]}"></i><span>${esc(hTitel(id))}<small>${(H[id].bewohner||[]).filter(wohnt).length} Parteien</small></span></button>`}).join('')}</div>`;return}
+  const ps=(H[werHaus].bewohner||[]).filter(wohnt);
+  $('#wer-schritt').textContent='Schritt 2 von 2';$('#wer-titel').textContent='Wer bist du?';$('#wer-hint').textContent='Tippe auf deinen Namen. Danach zeigt dir die App nur deine eigenen Termine.';
+  $('#wer').innerHTML=`<div class="box"><h3>${esc(hTitel(werHaus))}</h3><div class="namen">${ps.map(p=>`<button class="btn" data-wh="${esc(werHaus)}" data-wn="${esc(String(p.name).trim())}">${esc(String(p.name).trim())}</button>`).join('')}</div>
+    <button class="btn sm zurueck" data-zurueck="1">← Anderes Haus</button></div>`}
 function renderIch(){const m=meinePerson();
   $('#ich').innerHTML=`<div class="box"><h3>${m?esc(m.p.name):'Niemand ausgewählt'}</h3><p>${m?esc(hTitel(m.id))+(m.p.wohnung?' · '+esc(m.p.wohnung):''):''}</p>
     <div class="tools" style="margin:0"><button class="btn sm" id="wechsel">Person wechseln</button><button class="btn sm" id="neu2">Jetzt neu laden</button></div></div>
@@ -712,9 +724,11 @@ $('#pw-form').addEventListener('submit',async e=>{e.preventDefault();const pw=$(
   catch(x){toast(x.code==='pw'?'Das Passwort stimmt nicht':x.code==='gesperrt'?'Zu viele Versuche – bitte in 15 Minuten nochmal':'Keine Verbindung – bitte später nochmal')}
   finally{btn.disabled=false;btn.textContent='Anmelden'}});
 $('#zuadmin').addEventListener('click',oeffneLogin);
-$('#wer').addEventListener('click',e=>{const b=e.target.closest('[data-wh]');if(!b)return;ICH={h:b.dataset.wh,n:b.dataset.wn};LSset('abfall-ich',ICH);zeige('heute');toast('Hallo '+ICH.n+'!')});
+$('#wer').addEventListener('click',e=>{const hs=e.target.closest('[data-hs]');if(hs){werHaus=hs.dataset.hs;renderWer();window.scrollTo(0,0);return}
+  if(e.target.closest('[data-zurueck]')){werHaus=null;renderWer();return}
+  const b=e.target.closest('[data-wh]');if(!b)return;ICH={h:b.dataset.wh,n:b.dataset.wn};LSset('abfall-ich',ICH);zeige('heute');toast('Hallo '+ICH.n+'!')});
 $('#ich').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.id==='wechsel'){ICH=null;try{localStorage.removeItem('abfall-ich')}catch(x){}zeige('wer')}
+  if(b.id==='wechsel'){ICH=null;werHaus=null;try{localStorage.removeItem('abfall-ich')}catch(x){}zeige('wer')}
   else if(b.id==='neu2'){await laden();toast('Neu geladen')}
   else if(b.id==='admin2')oeffneLogin()});
 
