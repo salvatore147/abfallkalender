@@ -21,7 +21,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#FBFAF6,#1B1D19);--card:light-dark(#FFFFFF,#24271F);--ink:light-dark(#2B2E28,#ECEDE6);
 --muted:light-dark(#767A6E,#A2A698);--line:light-dark(#E4E4D9,#363A30);--acc:light-dark(#8FAE94,#9DBB94);
---acc-ink:light-dark(#F4FAF4,#16200F);--soft:light-dark(#E7F0E5,#2D3A2B);--warn:light-dark(#F6E3C2,#4A3B1E);--warn-ink:light-dark(#6B4A12,#F1D9A8)}
+--acc-ink:light-dark(#F4FAF4,#16200F);--soft:light-dark(#E7F0E5,#2D3A2B);--warn:light-dark(#F6E3C2,#4A3B1E);--warn-ink:light-dark(#6B4A12,#F1D9A8);--acc-t:light-dark(#56755C,#9DBB94)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
@@ -57,7 +57,7 @@ main{max-width:640px;margin:0 auto;padding:8px max(16px,env(safe-area-inset-righ
 .hero{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 20px;margin-top:10px;position:relative;overflow:hidden}
 .hero::after{content:"";position:absolute;right:-60px;top:-60px;width:190px;height:190px;border-radius:50%;background:var(--soft);z-index:0}
 .hero>*{position:relative;z-index:1}
-.when{font-size:14px;font-weight:700;color:var(--acc)}
+.when{font-size:14px;font-weight:700;color:var(--acc-t)}
 .hero h2{font-size:clamp(30px,8vw,42px);margin:6px 0 4px}
 .hint{font-size:15px;margin:0}
 .bins{display:flex;flex-wrap:wrap;gap:14px;margin:18px 0 6px}
@@ -67,7 +67,7 @@ main{max-width:640px;margin:0 auto;padding:8px max(16px,env(safe-area-inset-righ
 .who{margin:16px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
 .who li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .who li:last-child{border-bottom:0;padding-bottom:0}
-.who li.me b{color:var(--acc)}
+.who li.me b{color:var(--acc-t)}
 .who b{font-size:17px}
 .banner{background:var(--warn);color:var(--warn-ink);border-radius:16px;padding:14px 16px;margin-top:14px;font-size:15px}
 .banner button{margin-top:10px}
@@ -94,10 +94,10 @@ main{max-width:640px;margin:0 auto;padding:8px max(16px,env(safe-area-inset-righ
 <style>
 .namen{display:flex;flex-wrap:wrap;gap:8px}
 .namen .btn{min-height:48px;font-size:16px}
-.du{color:var(--acc);font-weight:700}
+.du{color:var(--acc-t);font-weight:700}
 .cal .mine{box-shadow:inset 4px 0 var(--acc)}
-.cal .mine .nm{color:var(--acc)}
-.next .me-tag{font-size:14px;font-weight:700;color:var(--acc);text-align:right}
+.cal .mine .nm{color:var(--acc-t)}
+.next .me-tag{font-size:14px;font-weight:700;color:var(--acc-t);text-align:right}
 </style>
 <section class="view" id="v-wer" hidden>
   <div class="hero"><p class="when">Willkommen</p><h2>Wer bist du?</h2>
@@ -195,13 +195,13 @@ textarea{min-height:96px;resize:vertical}
   #druckbereich{display:block;color:#2B2E28;font-family:Manrope,system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .pp{position:relative;width:297mm;height:209mm;overflow:hidden;break-after:page;page-break-after:always}
   .pp:last-child{break-after:auto;page-break-after:auto}
-  .pp .kreis{position:absolute;left:249mm;top:-40mm;width:68mm;height:68mm;border-radius:50%;background:#E7F0E5}
+  .pp .kreis{position:absolute;left:249mm;top:-40mm;width:68mm;height:68mm;border-radius:50%;background:var(--p-head,#E7F0E5)}
   .pp .in{position:absolute;top:9.2mm}
-  .pp .ey{font-weight:700;font-size:9.5pt;line-height:4.5mm;height:4.5mm;color:#56755C;margin:0}
+  .pp .ey{font-weight:700;font-size:9.5pt;line-height:4.5mm;height:4.5mm;color:var(--p-dk,#56755C);margin:0}
   .pp h1{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:23pt;line-height:10mm;height:10mm;margin:0 0 6.3mm;color:#2B2E28;white-space:nowrap}
   .pp .cols{display:flex;gap:8mm;align-items:flex-start}
   .pp table{table-layout:fixed;border-collapse:separate;border-spacing:0;border:.3mm solid #E4E4D9;border-radius:3mm;overflow:hidden;background:#fff;flex:none}
-  .pp th{background:#E7F0E5;font-weight:700;font-size:8pt;height:7mm;padding:0 1.8mm;text-align:left;white-space:nowrap;overflow:hidden}
+  .pp th{background:var(--p-head,#E7F0E5);font-weight:700;font-size:8pt;height:7mm;padding:0 1.8mm;text-align:left;white-space:nowrap;overflow:hidden}
   .pp td{height:var(--rh,5mm);padding:0 1.8mm;border-top:.2mm solid #ECECE3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:8.5pt;line-height:1}
   .pp tbody tr:first-child td{border-top:0}
   .pp tbody tr:last-child td{padding-bottom:.6mm}
@@ -396,25 +396,11 @@ function renderMeinHeute(){
       <div class="bins">${einzeln(n.s).map(s=>`<div class="bin">${sIcon(s)}<span>${esc(sName(s))}</span></div>`).join('')}</div>
       ${meine.length>1?`<p class="hint muted">Danach: ${meine.slice(1,4).map(r=>`${WT[r.d.getDay()]} ${kurzD(r.d)}`).join(' · ')}</p>`:''}</div>`}
   else html=`<div class="hero"><p class="when">Tonnen</p><h2>Gerade nicht dran</h2><p class="hint">In der aktuellen Terminliste bist du nicht mit dem Rausstellen dran.</p></div>`;
-  const w=meineWochen(id,name,t,60);
-  if(w){html+=`<h2 class="sub">Treppenhaus</h2>`;
-    if(!w.length)html+=`<p class="muted" style="margin:0 4px">In den nächsten Monaten bist du nicht dran.</p>`;
-    else html+=`<ul class="next trp">${w.slice(0,4).map(x=>{const jetzt=key(x.mo)===key(montag(t));return `<li><span class="d">KW ${x.kw}<small>${esc(x.etage)}</small></span><span>${kurzD(x.mo)}–${kurzD(x.so)}${jetzt?' <span class="du">· diese Woche</span>':''}</span></li>`}).join('')}</ul>`}
   if(rows.length>1)html+=`<h2 class="sub">Nächste Abholungen</h2><ul class="next">${rows.slice(0,6).map(r=>`<li><span class="d">${r.d.getDate()}. ${MON[r.d.getMonth()].slice(0,3)}<small>${WT[r.d.getDay()]} · KW ${kw(r.d)}</small></span><span class="icons">${einzeln(r.s).map(s=>sIcon(s)).join('')}</span><span class="me-tag">${gleich(r.wer,name)?'Du':''}</span></li>`).join('')}</ul>`;
   if(!rows.length)html+=`<p class="empty">Die Hausverwaltung trägt bald die neuen Abholtermine ein.</p>`;
   $('#heute').innerHTML=html}
 function renderMeinKalender(){const m=meinePerson();if(!m){$('#kalender').innerHTML='<p class="empty">Lade Daten …</p>';return}
   const {id,p}=m,name=String(p.name).trim(),t=heute();let html='';
-  if(kmode==='treppe'){const mo0=montag(t),j=isoJahr(mo0),jahre=[j];if(t.getMonth()===11)jahre.push(j+1);
-    const E=etagen(H[id]),fi=etageVon(E,name);
-    if(fi<0){$('#kalender').innerHTML='<p class="empty">Für dich ist keine Wohnung mit Etage eingetragen.</p>';return}
-    let next=false;
-    for(const y of jahre){const rows=treppe(H[id],y).rows.filter(r=>gleich(r.wer[fi],name));if(!rows.length)continue;
-      html+=`<h3 class="month">Deine Treppenhaus-Wochen ${y}</h3><ul class="wk">`+rows.map(r=>{const past=key(r.so)<key(t),now=!past&&!next;if(now)next=true;
-        return `<li class="${past?'past':''} ${now?'now':''}" ${now?'id="k-now"':''}><span class="kw">${r.kw}</span><span class="zr">${kurzD(r.mo)}–${kurzD(r.so)}</span><span class="fl"><span><small>${esc(E[fi].e)}</small>Du</span></span></li>`}).join('')+'</ul>'}
-    if(!html)html='<p class="empty">Du bist in diesem Zeitraum nicht mit Putzen dran.</p>';
-    html+=`<p class="muted" style="font-size:13px;margin:16px 4px">${(H[id].treppe_hinweise||[]).map(x=>'* '+esc(x)).join('<br>')}</p>`;
-    $('#kalender').innerHTML=html;return}
   const rows=plan(H[id]),k=key(t),next=rows.find(r=>key(r.d)>=k);let mm0=-1;
   if(!rows.length)html='<p class="empty">Noch keine Abholtermine eingetragen.</p>';
   for(const r of rows){const mm=r.d.getFullYear()*12+r.d.getMonth();
@@ -430,7 +416,6 @@ function meinIcs(){const m=meinePerson();if(!m)return '';const {id,p}=m,name=Str
   const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Abfallkalender//DE','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:'+e('Meine Termine '+kurz(id))];
   const ev=(uid,von,bis,titel,text,trigger)=>L.push('BEGIN:VEVENT','UID:'+uid+'@abfallkalender','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+dd(von),'DTEND;VALUE=DATE:'+dd(bis),'SUMMARY:'+e(titel),'DESCRIPTION:'+e(text),'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(titel),'TRIGGER:'+trigger,'END:VALARM','END:VEVENT');
   for(const r of plan(H[id]).filter(r=>key(r.d)>=key(t)&&gleich(r.wer,name)))ev('ich-abfall-'+id+'-'+dd(r.d),r.d,plusTage(r.d,1),'Tonnen rausstellen: '+einzeln(r.s).map(sName).join(', '),'Am Vorabend herausstellen.','-PT6H');
-  for(const w of meineWochen(id,name,t,60)||[])ev('ich-treppe-'+id+'-'+dd(w.mo),w.mo,plusTage(w.mo,7),'Treppenhaus putzen ('+w.etage+')',(H[id].treppe_hinweise||[]).join('\n'),'PT9H');
   L.push('END:VCALENDAR');return L.join('\r\n')}
 function renderWer(){
   if(!IDS.length){$('#wer').innerHTML=`<p class="empty">${SKRIPT?'Lade Namen …':'Die App ist noch nicht mit dem Speicher verbunden.'}</p>`;return}
@@ -441,6 +426,24 @@ function renderIch(){const m=meinePerson();
   $('#ich').innerHTML=`<div class="box"><h3>${m?esc(m.p.name):'Niemand ausgewählt'}</h3><p>${m?esc(hTitel(m.id))+(m.p.wohnung?' · '+esc(m.p.wohnung):''):''}</p>
     <div class="tools" style="margin:0"><button class="btn sm" id="wechsel">Person wechseln</button><button class="btn sm" id="neu2">Jetzt neu laden</button></div></div>
   <div class="box"><h3>Hausverwaltung</h3><p>Ändern, Termine importieren und Drucken nur mit Passwort.</p><button class="btn" id="admin2">Anmelden</button></div>`}
+
+/* ---------- Farbschema je Haus ---------- */
+/* [Akzent hell, Akzent dunkel, Schrift auf Akzent hell/dunkel, Flaeche hell/dunkel, Text-Akzent hell/dunkel] */
+const FARBEN={
+  salbei:{n:'Salbeigrün',acc:['#8FAE94','#9DBB94'],ink:['#F4FAF4','#16200F'],soft:['#E7F0E5','#2D3A2B'],t:['#56755C','#9DBB94']},
+  taube:{n:'Taubenblau',acc:['#7FA8BE','#93BBD0'],ink:['#FFFFFF','#0F1E27'],soft:['#E5EFF4','#24323A'],t:['#4A7186','#9CC3D7']},
+  malve:{n:'Malve',acc:['#B996B7','#CBAFC9'],ink:['#FFFFFF','#2A2030'],soft:['#F3EAF2','#372D37'],t:['#87628A','#D4BBD2']},
+  sand:{n:'Sand',acc:['#C9A45C','#D6B676'],ink:['#2F2611','#241C0A'],soft:['#F5EDDA','#3A3220'],t:['#8A6A27','#DCC089']},
+  koralle:{n:'Koralle',acc:['#E0907A','#E8A592'],ink:['#FFFFFF','#2A1610'],soft:['#FBE9E3','#3D2B26'],t:['#A65A45','#EDB3A3']}};
+const STANDARD_FARBE={'vogelsangstr-2':'salbei','vogelsangstr-6':'taube','vogelsangstr-8':'malve'};
+const farbeVon=id=>{const f=id&&H[id]?.farbe;return FARBEN[f]?f:(STANDARD_FARBE[id]||'salbei')};
+const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+let farbeJetzt='';
+function farbeSetzen(id){const k=farbeVon(id);if(k===farbeJetzt)return;farbeJetzt=k;const f=FARBEN[k],r=document.documentElement.style,ld=a=>`light-dark(${a[0]},${a[1]})`;
+  r.setProperty('--acc',ld(f.acc));r.setProperty('--acc-ink',ld(f.ink));r.setProperty('--soft',ld(f.soft));r.setProperty('--acc-t',ld(f.t))}
+/* Haus, dessen Farben gerade gelten */
+function farbHaus(){if(!istAdmin())return ICH?.h;if(view==='kalender')return hausK;if(view==='verwaltung')return hausV;return IDS.includes(mein)?mein:null}
+const druckFarbe=id=>{const f=FARBEN[farbeVon(id)];return `--p-head:${f.soft[0]};--p-dk:${f.t[0]}`};
 
 /* ---------- Treppenhaus ---------- */
 /* Je Etage wechseln sich Links und Rechts woechentlich ab (erst Links). Bezugswoche: KW 1/2026 = Links. */
@@ -465,9 +468,9 @@ function renderTreppe(h){const t=heute(),mo0=montag(t),j=isoJahr(mo0),jahre=[j];
     return `<li class="${past?'past':''} ${now?'now':''}" ${now?'id="k-now"':''}><span class="kw">${r.kw}</span><span class="zr">${kurzD(r.mo)}–${kurzD(r.so)}</span><span class="fl">${E.map((f,i)=>`<span><small>${esc(f.e)}</small>${esc(r.wer[i])}</span>`).join('')}</span></li>`}).join('')+'</ul>'}
   html+=`<p class="muted" style="font-size:13px;margin:16px 4px">${(h.treppe_hinweise||[]).map(x=>'* '+esc(x)).join('<br>')}${h.treppe_hinweise?.length?'<br><br>':''}Je Etage wechseln sich die Wohnungen links und rechts wöchentlich ab (Mo–So). Steht eine Wohnung leer, übernimmt die andere Seite.</p>`;
   $('#kalender').innerHTML=html}
-function renderKalender(){
+function renderKalender(){farbeSetzen(farbHaus());
   document.querySelectorAll('#seg-m button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===kmode));
-  const A=istAdmin();$('#druck').hidden=!A;$('#seg-k').hidden=!A;$('#copy4').hidden=!A||kmode!=='abfall';$('#ics').hidden=A&&kmode!=='abfall';
+  const A=istAdmin();if(!A)kmode='abfall';$('#seg-m').hidden=!A;$('#druck').hidden=!A;$('#seg-k').hidden=!A;$('#copy4').hidden=!A||kmode!=='abfall';$('#ics').hidden=A&&kmode!=='abfall';
   if(!A){renderMeinKalender();return}
   segs($('#seg-k'),hausK);if(hausK&&H[hausK]&&kmode==='treppe'){renderTreppe(H[hausK]);return}if(!hausK){$('#kalender').innerHTML='<p class="empty">Noch keine Häuser angelegt.</p>';return}const h=H[hausK];if(!h){$('#kalender').innerHTML='<p class="empty">Keine Daten.</p>';return}
   const t=key(heute()),rows=plan(h);let next=rows.find(r=>key(r.d)>=t),m=-1,html='';
@@ -488,7 +491,7 @@ function kopiere4(){
 }
 
 /* ---------- Verwaltung ---------- */
-function renderVerwaltung(){
+function renderVerwaltung(){farbeSetzen(farbHaus());
   segs($('#seg-v'),hausV);if(!hausV){$('#verwaltung').innerHTML=geraetBox();return}
   if(!draft)draft=clone(H[hausV]||{bewohner:[],termine:[],hinweise:[]});
   const h=draft,si=startIdx(h),rows=plan(h),t=key(heute());
@@ -514,6 +517,7 @@ function renderVerwaltung(){
 
   <div class="box"><h3>Titel und Hinweise</h3><p>Ein Hinweis pro Zeile – erscheint unter dem jeweiligen Plan und auf dem Ausdruck.</p>
     <label class="f">Titel<input type="text" id="titel" value="${esc(h.titel)}"></label>
+    <label class="f" style="margin-top:10px">Farbe des Hauses<select id="farbe">${Object.entries(FARBEN).map(([k,f])=>`<option value="${k}"${(FARBEN[h.farbe]?h.farbe:STANDARD_FARBE[hausV]||'salbei')===k?' selected':''}>${f.n}</option>`).join('')}</select></label>
     <label class="f" style="margin-top:10px">Hinweise Abfallkalender<textarea id="hinw">${esc((h.hinweise||[]).join('\n'))}</textarea></label>
     <label class="f" style="margin-top:10px">Hinweise Treppenhausreinigung<textarea id="hinwT" placeholder="z. B. Treppe und Podest wischen, Geländer abwischen">${esc((h.treppe_hinweise||[]).join('\n'))}</textarea></label>
     ${h.stand?`<p class="muted" style="font-size:13px;margin:10px 0 0">Zuletzt gespeichert: ${esc(new Date(h.stand).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'}))}</p>`:''}
@@ -558,7 +562,7 @@ async function importiereJson(file){
     const ids=[];for(const h of list){if(!h||!h.id||!Array.isArray(h.bewohner))continue;const id=String(h.id).replace(/[^\w.-]/g,'-');
       H[id]={id,titel:String(h.titel||''),rotation_start:String(h.rotation_start??''),hinweise:Array.isArray(h.hinweise)?h.hinweise.map(String):[],
         bewohner:h.bewohner.map(p=>({wohnung:String(p.wohnung||''),name:String(p.name||''),status:String(p.status||'belegt'),leerAb:String(p.leerAb||''),bewohntAb:String(p.bewohntAb||'')})),
-        termine:(h.termine||[]).filter(x=>x&&x.d&&x.s).map(x=>({d:String(x.d),s:String(x.s)})),treppe_hinweise:Array.isArray(h.treppe_hinweise)?h.treppe_hinweise.map(String):[],stand:H[id]?.stand};ids.push(id)}
+        termine:(h.termine||[]).filter(x=>x&&x.d&&x.s).map(x=>({d:String(x.d),s:String(x.s)})),treppe_hinweise:Array.isArray(h.treppe_hinweise)?h.treppe_hinweise.map(String):[],farbe:FARBEN[h.farbe]?h.farbe:undefined,stand:H[id]?.stand};ids.push(id)}
     if(!ids.length){toast('Keine gültigen Häuser in der Datei');return}
     clearDraft();const ok=await speichern(ids);renderAll();if(ok===true)toast(ids.length===1?'1 Haus eingelesen':ids.length+' Häuser eingelesen');
   }catch(e){toast('Datei konnte nicht gelesen werden')}}
@@ -599,18 +603,18 @@ function icons(doc,sorten,x,yMid,h){const seen=new Set();for(const s of sorten){
   else{const col=a?ART[a][2]:'#666666';doc.setFillColor(col);doc.circle(x+h*.3,yMid,h*.3,'F');x+=h*.6+0.9}}}
 function fit(doc,t,w){t=latin(t);if(doc.getTextWidth(t)<=w)return t;while(t.length>1&&doc.getTextWidth(t+'.')>w)t=t.slice(0,-1);return t+'.'}
 /* Eine Seite im Stil der App: Fraunces-Titel, Salbei-Karten, Manrope-Text */
-function seite(doc,eyebrow,titel,head,widths,rows,hinweise,first,o={}){const IC=o.icons??3,NC=o.centered??3;
+function seite(doc,eyebrow,titel,head,widths,rows,hinweise,first,o={}){const IC=o.icons??3,NC=o.centered??3;const FB=o.fid?FARBEN[farbeVon(o.fid)]:FARBEN.salbei,HEAD=hexRgb(FB.soft[0]),DK=hexRgb(FB.t[0]);
   const W=297,gap=8,colW=widths.reduce((a,b)=>a+b,0),tot=colW*2+gap,x0=(W-tot)/2,hh=7,R=32,rad=3;
   const pages=[];for(let i=0;i<rows.length;i+=2*R)pages.push(rows.slice(i,i+2*R));if(!pages.length)pages.push([]);
   const used=[];if(IC>=0)for(const r of rows)for(const s of r.cells[IC]){const a=art(s)||s;if(!used.some(u=>(art(u)||u)===a))used.push(s)}
   pages.forEach((pg,pi)=>{if(!(first&&pi===0))doc.addPage('a4','landscape');
-    doc.setFillColor(...C.head);doc.circle(W-14,-6,34,'F');
-    sf(doc,'b',9.5,C.accDk);doc.text(latin(eyebrow)+(pages.length>1?` · Seite ${pi+1} von ${pages.length}`:''),x0,13.5);
+    doc.setFillColor(...HEAD);doc.circle(W-14,-6,34,'F');
+    sf(doc,'b',9.5,DK);doc.text(latin(eyebrow)+(pages.length>1?` · Seite ${pi+1} von ${pages.length}`:''),x0,13.5);
     sf(doc,'t',23,C.ink);doc.text(latin(titel),x0,22.5);
     const per=Math.ceil(pg.length/2)||1,y0=30,rh=Math.min(5,135/per);let yEnd=y0+hh;
     [pg.slice(0,per),pg.slice(per)].forEach((part,ci)=>{if(!part.length&&ci)return;const x=x0+ci*(colW+gap),yb=y0+hh+part.length*rh+1.2;yEnd=Math.max(yEnd,yb);
       doc.setFillColor(255,255,255);doc.setDrawColor(...C.line);doc.setLineWidth(.3);doc.roundedRect(x,y0,colW,yb-y0,rad,rad,'FD');
-      doc.setFillColor(...C.head);doc.roundedRect(x+.15,y0+.15,colW-.3,hh,rad-.15,rad-.15,'F');doc.rect(x+.15,y0+hh/2,colW-.3,hh/2,'F');
+      doc.setFillColor(...HEAD);doc.roundedRect(x+.15,y0+.15,colW-.3,hh,rad-.15,rad-.15,'F');doc.rect(x+.15,y0+hh/2,colW-.3,hh/2,'F');
       sf(doc,'b',8,C.ink);let cx=x;head.forEach((h,i)=>{doc.text(latin(h),i<NC?cx+widths[i]/2:cx+1.8,y0+hh/2+.2,{baseline:'middle',align:i<NC?'center':'left'});cx+=widths[i]});
       part.forEach((r,ri)=>{const y=y0+hh+.6+ri*rh,ym=y+rh/2;
         if(ri)doc.setDrawColor(...C.row),doc.setLineWidth(.2),doc.line(x+2,y,x+colW-2,y);
@@ -626,12 +630,12 @@ function seite(doc,eyebrow,titel,head,widths,rows,hinweise,first,o={}){const IC=
     sf(doc,'r',7,C.muted);doc.text('Stand: '+fmt(heute()),x0+tot,204,{align:'right'});
   })}
 function sIconP(s){const a=art(s);const src=a&&ICONS[ART[a][1]];return src?`<img src="${src}" alt="">`:''}
-function druckSeiten(eyebrow,titel,head,widths,rows,hinweise,o={}){const IC=o.icons??3,CL=o.cls||['kw c','dt c','tg c'],R=32,pages=[];for(let i=0;i<rows.length;i+=2*R)pages.push(rows.slice(i,i+2*R));if(!pages.length)pages.push([]);
+function druckSeiten(eyebrow,titel,head,widths,rows,hinweise,o={}){const FS=o.fid?druckFarbe(o.fid):'';const IC=o.icons??3,CL=o.cls||['kw c','dt c','tg c'],R=32,pages=[];for(let i=0;i<rows.length;i+=2*R)pages.push(rows.slice(i,i+2*R));if(!pages.length)pages.push([]);
   const colW=widths.reduce((a,b)=>a+b,0),tot=colW*2+8,x0=(297-tot)/2;
   const used=[];if(IC>=0)for(const r of rows)for(const s of r.cells[IC]){const a=art(s)||s;if(!used.some(u=>(art(u)||u)===a))used.push(s)}
   const cg=`<colgroup>${widths.map(w=>`<col style="width:${w}mm">`).join('')}</colgroup>`;
   const tab=(part,rh)=>`<table style="width:${colW}mm;--rh:${rh}mm">${cg}<thead><tr>${head.map((h,i)=>`<th${i<CL.length?' class="c"':''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${part.map(r=>`<tr${r.nf?' class="nf"':''}>${r.cells.map((c,i)=>i===IC?`<td>${[...new Map(c.map(s=>[art(s)||s,s])).values()].map(sIconP).join('')}</td>`:`<td class="${CL[i]||'nm'}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-  return pages.map((pg,pi)=>{const per=Math.ceil(pg.length/2)||1,rh=Math.min(5,135/per).toFixed(2);return `<section class="pp"><div class="kreis"></div><div class="in" style="left:${x0}mm;width:${tot}mm"><p class="ey">${esc(eyebrow)}${pages.length>1?` · Seite ${pi+1} von ${pages.length}`:''}</p><h1>${esc(titel)}</h1>
+  return pages.map((pg,pi)=>{const per=Math.ceil(pg.length/2)||1,rh=Math.min(5,135/per).toFixed(2);return `<section class="pp" style="${FS}"><div class="kreis"></div><div class="in" style="left:${x0}mm;width:${tot}mm"><p class="ey">${esc(eyebrow)}${pages.length>1?` · Seite ${pi+1} von ${pages.length}`:''}</p><h1>${esc(titel)}</h1>
     <div class="cols">${tab(pg.slice(0,per),rh)}${pg.length>per?tab(pg.slice(per),rh):''}</div>
     <div class="leg">${used.map(s=>`<span>${sIconP(s)}${esc(sName(s))}</span>`).join('')}</div>
     <div class="hw">${(hinweise||[]).map(h=>'* '+esc(h)).join('<br>')}</div></div><div class="st" style="right:${x0}mm">Stand: ${fmt(heute())}</div></section>`}).join('')}
@@ -643,7 +647,7 @@ function treppeEtagen(id,jahr){const {E,rows}=treppe(H[id],jahr);
 function druckeDirekt(){
   if($('#sh-plan').value==='treppe'){const jahr=+$('#sh-jahr').value,was=document.querySelector('input[name=was]:checked').value,ids=was==='haus'?[hausK]:IDS.filter(id=>H[id]);
     const titelVon=id=>String(H[id].titel||kurz(id)).replace(/^abfallkalender,?\s*/i,'')||kurz(id);
-    $('#druckbereich').innerHTML=ids.map(id=>treppeEtagen(id,jahr).map(s=>druckSeiten('Treppenhausreinigung '+jahr,titelVon(id)+' · '+s.etage,s.head,s.widths,s.rows,H[id].treppe_hinweise||[],{icons:-1,cls:['kw c','dt c']})).join('')).join('');
+    $('#druckbereich').innerHTML=ids.map(id=>treppeEtagen(id,jahr).map(s=>druckSeiten('Treppenhausreinigung '+jahr,titelVon(id)+' · '+s.etage,s.head,s.widths,s.rows,H[id].treppe_hinweise||[],{icons:-1,cls:['kw c','dt c'],fid:id})).join('')).join('');
     $('#sheet').hidden=true;try{window.print()}catch(e){toast('Drucken nicht möglich – bitte „PDF erstellen“ nutzen')}return}
   const was=document.querySelector('input[name=was]:checked').value,jahr=+$('#sh-jahr').value;
   const nach=id=>plan(H[id]).filter(r=>r.d.getFullYear()===jahr);
@@ -652,7 +656,7 @@ function druckeDirekt(){
   if(was==='ueber'){const ids=IDS.filter(id=>H[id]);if(ids.length<2){toast('Für die Übersicht braucht es mindestens zwei Häuser');return}
     const pl=ids.map(nach),rows=(pl[0]||[]).map(r=>({nf:r.d.getDay()!==5,cells:[String(kw(r.d)),fmt(r.d),WT[r.d.getDay()],r.s,...pl.map(p=>p.find(x=>key(x.d)===key(r.d))?.wer||'–')]}));
     html=druckSeiten('Abfallkalender '+jahr,'Übersicht – alle Häuser',['KW','Abholdatum','Tag','Tonnen',...ids.map(id=>'Nr. '+kurz(id).slice(5))],[8,20,8,19,...ids.map(()=>26)],rows,H[ids[0]]?.hinweise)}
-  else{const ids=was==='alle'?IDS.filter(id=>H[id]):[hausK];html=ids.map(id=>druckSeiten('Abfallkalender '+jahr,titelVon(id),['KW','Abholdatum','Tag','Tonnen','Wer stellt raus'],[9,23,9,23,52],zeilen(id),H[id].hinweise)).join('')}
+  else{const ids=was==='alle'?IDS.filter(id=>H[id]):[hausK];html=ids.map(id=>druckSeiten('Abfallkalender '+jahr,titelVon(id),['KW','Abholdatum','Tag','Tonnen','Wer stellt raus'],[9,23,9,23,52],zeilen(id),H[id].hinweise,{fid:id})).join('')}
   $('#druckbereich').innerHTML=html;$('#sheet').hidden=true;
   try{window.print()}catch(e){toast('Drucken nicht möglich – bitte „PDF erstellen“ nutzen')}}
 window.addEventListener('afterprint',()=>{$('#druckbereich').innerHTML=''});
@@ -666,13 +670,13 @@ async function druckePdf(){
     const hausZeilen=id=>nach(id).map(r=>({nf:r.d.getDay()!==5,cells:[String(kw(r.d)),fmt(r.d),WT[r.d.getDay()],r.s,r.wer||'– (alle leer) –']}));
     const hausTitel=id=>String(H[id].titel||kurz(id)).replace(/^abfallkalender,?\s*/i,'')||kurz(id);
     if($('#sh-plan').value==='treppe'){const ids=was==='haus'?[hausK]:IDS.filter(id=>H[id]);
-      let erste=true;ids.forEach(id=>treppeEtagen(id,jahr).forEach(s=>{seite(doc,'Treppenhausreinigung '+jahr,hausTitel(id)+' · '+s.etage,s.head,s.widths,s.rows,H[id].treppe_hinweise||[],erste,{icons:-1,centered:2});erste=false}));
+      let erste=true;ids.forEach(id=>treppeEtagen(id,jahr).forEach(s=>{seite(doc,'Treppenhausreinigung '+jahr,hausTitel(id)+' · '+s.etage,s.head,s.widths,s.rows,H[id].treppe_hinweise||[],erste,{icons:-1,centered:2,fid:id});erste=false}));
       name=ids.length>1?`Treppenhaus_alle_${jahr}.pdf`:`Treppenhaus_${kurz(ids[0]).slice(5)}_${jahr}.pdf`}
     else if(was==='ueber'){const ids=IDS.filter(id=>H[id]),pl=ids.map(nach),basis=pl[0]||[];if(ids.length<2){toast('Für die Übersicht braucht es mindestens zwei Häuser');return}
       const rows=basis.map(r=>({nf:r.d.getDay()!==5,cells:[String(kw(r.d)),fmt(r.d),WT[r.d.getDay()],r.s,...pl.map(p=>{const m=p.find(x=>key(x.d)===key(r.d));return m?.wer||'–'})]}));
       seite(doc,'Abfallkalender '+jahr,'Übersicht – alle Häuser',['KW','Abholdatum','Tag','Tonnen',...ids.map(id=>'Nr. '+kurz(id).slice(5))],[8,20,8,19,...ids.map(()=>26)],rows,H[ids[0]]?.hinweise,true);name=`Uebersicht_${jahr}.pdf`}
     else{const ids=was==='alle'?IDS.filter(id=>H[id]):[hausK];
-      ids.forEach((id,i)=>seite(doc,'Abfallkalender '+jahr,hausTitel(id),['KW','Abholdatum','Tag','Tonnen','Wer stellt raus'],[9,23,9,23,52],hausZeilen(id),H[id].hinweise,i===0));
+      ids.forEach((id,i)=>seite(doc,'Abfallkalender '+jahr,hausTitel(id),['KW','Abholdatum','Tag','Tonnen','Wer stellt raus'],[9,23,9,23,52],hausZeilen(id),H[id].hinweise,i===0,{fid:id}));
       name=was==='alle'?`Abfallkalender_alle_${jahr}.pdf`:`Abfallkalender_${kurz(hausK).slice(5)}_${jahr}.pdf`}
     doc.setProperties({title:name.replace('.pdf','')});
     fertig={blob:new Blob([doc.output('arraybuffer')],{type:'application/pdf'}),name};
@@ -693,7 +697,7 @@ function zeige(v){const A=istAdmin();if(!A&&v==='verwaltung')v='heute';if(A&&v==
   if(!A&&ICH)hausK=ICH.h;
   $('#savebar').hidden=!(dirty&&v==='verwaltung');renderAll();window.scrollTo(0,0);
   if(v==='kalender')setTimeout(()=>$('#k-now')?.scrollIntoView({block:'center'}),30)}
-function renderAll(){const A=istAdmin(),m=!A&&meinePerson();
+function renderAll(){const A=istAdmin(),m=!A&&meinePerson();farbeSetzen(farbHaus());
   $('#hallo').textContent=A?'Hausverwaltung · ':m?String(m.p.name).trim()+' · ':'';
   if(view==='wer')renderWer();if(view==='heute')A?renderHeute():renderMeinHeute();if(view==='kalender')renderKalender();if(view==='verwaltung')renderVerwaltung();if(view==='ich')renderIch()}
 function oeffneLogin(){$('#pw-in').value='';$('#pwsheet').hidden=false;setTimeout(()=>$('#pw-in').focus(),60)}
@@ -717,11 +721,12 @@ $('#seg-k').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if
 $('#seg-v').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b||b.dataset.h===hausV)return;if(dirty){toast('Erst speichern oder verwerfen');return}hausV=b.dataset.h;draft=null;renderVerwaltung()});
 $('#copy4').addEventListener('click',kopiere4);
 $('#seg-m').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){kmode=b.dataset.m;renderKalender();setTimeout(()=>$('#k-now')?.scrollIntoView({block:'center'}),30)}});
-$('#ics').addEventListener('click',async()=>{if(!istAdmin()){const m=meinePerson();if(m&&await teilen(new Blob([meinIcs()],{type:'text/calendar'}),'Meine_Termine.ics'))toast('Deine Termine mit Erinnerung (Tonnen: Vorabend 18 Uhr, Treppenhaus: Montag 9 Uhr)');return}
+$('#ics').addEventListener('click',async()=>{if(!istAdmin()){const m=meinePerson();if(m&&await teilen(new Blob([meinIcs()],{type:'text/calendar'}),'Meine_Termine.ics'))toast('Deine Termine mit Erinnerung am Vorabend um 18 Uhr');return}
   if(!hausK)return;if(await teilen(new Blob([icsText(hausK)],{type:'text/calendar'}),'Abfall_'+kurz(hausK).replace(/\s+/g,'_')+'.ics'))toast('Termine mit Erinnerung am Vorabend um 18 Uhr')});
 $('#jump').addEventListener('click',()=>$('#k-now')?.scrollIntoView({block:'center',behavior:'smooth'}));
 const vw=$('#verwaltung');
-vw.addEventListener('change',e=>{if(e.target.id==='mein'){mein=e.target.value;LSset('abfall-mein',mein);if(mein){hausK=mein;if(!dirty){hausV=mein;draft=null;renderVerwaltung()}}toast(mein?kurz(mein)+' ist jetzt dein Haus':'Kein Haus ausgewählt')}});
+vw.addEventListener('change',e=>{if(e.target.id==='farbe'&&draft){draft.farbe=e.target.value;markDirty();const f=FARBEN[draft.farbe],r=document.documentElement.style,ld=a=>`light-dark(${a[0]},${a[1]})`;farbeJetzt='';r.setProperty('--acc',ld(f.acc));r.setProperty('--acc-ink',ld(f.ink));r.setProperty('--soft',ld(f.soft));r.setProperty('--acc-t',ld(f.t));return}
+  if(e.target.id==='mein'){mein=e.target.value;LSset('abfall-mein',mein);if(mein){hausK=mein;if(!dirty){hausV=mein;draft=null;renderVerwaltung()}}toast(mein?kurz(mein)+' ist jetzt dein Haus':'Kein Haus ausgewählt')}});
 vw.addEventListener('input',e=>{const el=e.target;if(!draft)return;
   if(el.dataset.f){const p=draft.bewohner[+el.dataset.i];let v=el.value;if(el.type==='date')v=v?fmt(parseD(v)):'';p[el.dataset.f]=v;markDirty();if(el.tagName==='SELECT'||el.type==='date')renderVerwaltung()}
   else if(el.id==='titel'){draft.titel=el.value;markDirty()}

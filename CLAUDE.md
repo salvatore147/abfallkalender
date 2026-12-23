@@ -21,7 +21,7 @@ App liegt als Web-App auf dem Home-Bildschirm. Oberfläche und Texte auf Deutsch
 ## Rollen
 - **Mieter**: Beim ersten Öffnen „Wer bist du?“ → Namen antippen (kein Code). Gespeichert in `localStorage` `abfall-ich` = `{h:Haus-id, n:Name}`.
   Sieht nur die eigenen Einsätze: Tonnen-Termine (alle Abholtage des Hauses, eigene mit „Du“ markiert, keine fremden Namen),
-  eigene Treppenhaus-Wochen, Kalenderdatei nur mit eigenen Terminen. Tabs: Heute · Kalender · Ich. Kein Drucken, keine Verwaltung.
+  Kalenderdatei nur mit eigenen Tonnen-Terminen. **Keine Treppenhaus-Termine in der Mieter-Ansicht** (Wunsch des Besitzers; nur Admin sieht/druckt sie). Tabs: Heute · Kalender · Ich. Kein Drucken, keine Verwaltung.
   Steht der Name nach dem Laden nicht mehr in der Liste, kommt die Namensauswahl erneut.
 - **Hausverwaltung (Admin)**: Passwort, geprüft vom Skript (`action:'login'`), danach lokal in `abfall-admin` bis „Abmelden“.
   Volle bisherige App: alle Häuser, Verwaltung, Import, Drucken/PDF. Tabs: Heute · Kalender · Verwaltung.
@@ -60,6 +60,13 @@ App liegt als Web-App auf dem Home-Bildschirm. Oberfläche und Texte auf Deutsch
 - Nur im Admin-Modus sichtbar.
 - Ein Jahr (auch 53 Termine/Wochen) muss auf **eine** Seite passen; bei mehr Zeilen werden sie niedriger.
 - Treppenhaus: ein Blatt pro Etage.
+
+## Farbschema je Haus
+- Jedes Haus hat eine eigene Akzentfarbe (`FARBEN` in `index.html`: salbei, taube, malve, sand, koralle), Feld `farbe` im Haus-Datensatz,
+  wählbar unter Verwaltung → „Farbe des Hauses“. Ohne Feld: Nr. 2 Salbei, Nr. 6 Taubenblau, Nr. 8 Malve (`STANDARD_FARBE`).
+- Gilt für die App (CSS-Variablen `--acc`, `--acc-ink`, `--soft`, `--acc-t`, gesetzt von `farbeSetzen()`), sowie Kopf/Kreis/Überschrift
+  von Druck und PDF. Mieter: Farbe des eigenen Hauses. Admin: Kalender → gewähltes Haus, Verwaltung → bearbeitetes Haus, Heute → „Mein Haus“.
+  Übersicht aller Häuser bleibt Salbei. Stil (Schriften, Layout) ist für alle gleich.
 
 ## Design „Ruhig“
 Salbei `#8FAE94`, Papier `#FBFAF6`, Tinte `#2B2E28`, Kopf `#E7F0E5`, Nicht-Freitag-Markierung `#F6E3C2`/`#6B4A12`.
