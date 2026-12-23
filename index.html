@@ -449,15 +449,16 @@ function osLaden(){if(!pushOK())return Promise.resolve(null);if(OS)return OS;
   OS=new Promise(ok=>{window.OneSignalDeferred=window.OneSignalDeferred||[];OneSignalDeferred.push(async O=>{try{await O.init({appId:ONESIGNAL_APP_ID,safari_web_id:ONESIGNAL_SAFARI_ID,serviceWorkerPath:'abfallkalender/sw.js',serviceWorkerParam:{scope:'/abfallkalender/'},autoResubscribe:true});ok(O)}catch(e){ok(null)}});
     const s=document.createElement('script');s.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';s.defer=true;s.onerror=()=>ok(null);document.head.appendChild(s)});return OS}
 const pushId=m=>'m|'+m.id+'|'+String(m.p.name).trim();
-function pushStatus(){if(!('Notification' in window))return standalone()?'nicht':'homescreen';if(Notification.permission==='granted')return 'an';if(Notification.permission==='denied')return 'aus';return 'frage'}
+function pushStatus(){if(!('Notification' in window))return standalone()?'nicht':'homescreen';if(Notification.permission==='granted')return LS('abfall-push-aus')?'pausiert':'an';if(Notification.permission==='denied')return 'aus';return 'frage'}
 function pushBox(rolle){if(!pushOK())return '';const s=pushStatus();
   const txt=rolle==='admin'?'Nachricht, wenn die Abholtermine eines Hauses in den nächsten Wochen auslaufen.':'Am Vorabend gegen 18 Uhr eine Nachricht, wenn du mit dem Rausstellen dran bist.';
-  const zustand=s==='an'?'<b class="du">Eingeschaltet</b>':s==='aus'?'In den iPhone-Einstellungen ausgeschaltet. Unter Einstellungen → Mitteilungen → Abfall wieder erlauben.':s==='homescreen'?'Funktioniert nur, wenn die App vom Home-Bildschirm geöffnet wird.':s==='nicht'?'Dieses Gerät unterstützt das leider nicht.':'';
-  return `<div class="box"><h3>Benachrichtigung</h3><p>${txt}</p>${zustand?`<p style="margin:0 0 10px">${zustand}</p>`:''}${s==='frage'||s==='an'?`<button class="btn${s==='an'?' sm':' pri'}" data-push="${rolle}">${s==='an'?'Erneut verbinden':'Benachrichtigung einschalten'}</button>`:''}</div>`}
+  const zustand=s==='an'?'<b class="du">Eingeschaltet</b>':s==='pausiert'?'Ausgeschaltet – du bekommst keine Nachrichten.':s==='aus'?'In den iPhone-Einstellungen ausgeschaltet. Unter Einstellungen → Mitteilungen → Abfall wieder erlauben.':s==='homescreen'?'Funktioniert nur, wenn die App vom Home-Bildschirm geöffnet wird.':s==='nicht'?'Dieses Gerät unterstützt das leider nicht.':'';
+  return `<div class="box"><h3>Benachrichtigung</h3><p>${txt}</p>${zustand?`<p style="margin:0 0 10px">${zustand}</p>`:''}${s==='an'?`<button class="btn sm" data-pushaus="${rolle}">Benachrichtigung ausschalten</button>`:s==='frage'||s==='pausiert'?`<button class="btn pri" data-push="${rolle}">Benachrichtigung einschalten</button>`:''}</div>`}
 /* Tippen auf den Knopf: Erlaubnis im selben Tipp anfragen (iOS verlangt die Geste) */
 async function pushEinschalten(rolle,btn){btn.disabled=true;btn.textContent='Einen Moment …';
   try{const O=await osLaden();if(!O)throw 0;await O.Notifications.requestPermission();
     if(!O.Notifications.permission){toast('Benachrichtigung nicht erlaubt');return}
+    await O.User.PushSubscription.optIn();try{localStorage.removeItem('abfall-push-aus')}catch(x){}
     if(rolle==='admin'){await O.User.addTags({rolle:'admin'})}
     else{const m=meinePerson();if(!m)return;await O.login(pushId(m));await O.User.addTags({rolle:'mieter',haus:m.id})}
     toast('Benachrichtigung eingeschaltet')}
@@ -466,6 +467,12 @@ async function pushEinschalten(rolle,btn){btn.disabled=true;btn.textContent='Ein
 /* Beim Start still mit dem richtigen Namen verbinden, falls schon erlaubt */
 async function pushAbgleichen(){if(!pushOK()||pushStatus()!=='an')return;const O=await osLaden();if(!O)return;
   try{if(istAdmin())await O.User.addTags({rolle:'admin'});const m=!istAdmin()&&meinePerson();if(m&&O.User.externalId!==pushId(m))await O.login(pushId(m))}catch(e){}}
+/* Ausschalten: Abo bei OneSignal pausieren (die iPhone-Erlaubnis bleibt, lässt sich per Web nicht zurücknehmen) */
+async function pushAusschalten(rolle,btn){btn.disabled=true;btn.textContent='Einen Moment …';
+  try{const O=await osLaden();if(!O)throw 0;await O.User.PushSubscription.optOut();if(rolle==='admin')await O.User.removeTag('rolle');
+    LSset('abfall-push-aus','1');toast('Benachrichtigung ausgeschaltet')}
+  catch(e){toast('Ausschalten hat nicht geklappt – bitte später nochmal')}
+  finally{renderAll()}}
 async function pushAbmelden(){if(!pushOK()||!OS)return;const O=await OS;if(!O)return;try{await O.logout()}catch(e){}}
 
 /* ---------- Farbschema je Haus ---------- */
@@ -759,6 +766,7 @@ $('#wer').addEventListener('click',e=>{const hs=e.target.closest('[data-hs]');if
   const b=e.target.closest('[data-wh]');if(!b)return;ICH={h:b.dataset.wh,n:b.dataset.wn};LSset('abfall-ich',ICH);zeige('heute')});
 $('#ich').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.push){pushEinschalten(b.dataset.push,b);return}
+  if(b.dataset.pushaus){pushAusschalten(b.dataset.pushaus,b);return}
   if(b.id==='wechsel'){pushAbmelden();ICH=null;werHaus=null;try{localStorage.removeItem('abfall-ich')}catch(x){}zeige('wer')}
   else if(b.id==='neu2'){await laden();toast('Neu geladen')}
   else if(b.id==='admin2')oeffneLogin()});
@@ -780,6 +788,7 @@ vw.addEventListener('input',e=>{const el=e.target;if(!draft)return;
 vw.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='neu'){await laden();toast('Neu geladen');return}
   if(b.dataset.push){pushEinschalten(b.dataset.push,b);return}
+  if(b.dataset.pushaus){pushAusschalten(b.dataset.pushaus,b);return}
   if(b.id==='abmelden'){if(dirty&&b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Ungespeichertes verwerfen?';return}abmelden();zeige('heute');toast('Abgemeldet');return}
   if(b.id==='jimp'){$('#file').click();return}
   if(b.id==='jexp'){exportiereJson();return}
