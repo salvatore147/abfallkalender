@@ -338,10 +338,16 @@ const SKRIPT='https://script.google.com/macros/s/AKfycbwWeqv-CDUlRahoRjYRC6OXYtU
 let mein=LS('abfall-mein')||'';
 /* Mieter: ICH={h:Haus-id,n:Name}. Admin: Passwort lokal gemerkt, bis „Abmelden“. */
 let ICH=LS('abfall-ich'),ADMIN=LS('abfall-admin')||'';
+/* Haus-Code aus dem QR-Code (?h=...). Mieter sehen nur das Haus zu diesem Code. */
+let CODE=LS('abfall-code')||'',CODES={},codeFalsch=false;
+{const u=(new URLSearchParams(location.search).get('h')||'').trim();
+  if(u&&u!==CODE){CODE=u;LSset('abfall-code',u);ICH=null;try{localStorage.removeItem('abfall-ich');localStorage.removeItem('abfall-cache')}catch(e){}}
+  else if(!u&&CODE){try{history.replaceState(null,'','?h='+encodeURIComponent(CODE))}catch(e){}}}
+const appUrl=id=>CODES[id]?location.origin+location.pathname+'?h='+CODES[id]:'';
 const istAdmin=()=>!!ADMIN;
 function meinePerson(){if(!ICH||!H[ICH.h])return null;const p=(H[ICH.h].bewohner||[]).find(x=>String(x.name||'').trim()===ICH.n);return p?{id:ICH.h,p}:null}
 const hTitel=id=>String(H[id]?.titel||kurz(id)).replace(/^abfallkalender,?\s*/i,'')||kurz(id);
-function abmelden(){ADMIN='';try{localStorage.removeItem('abfall-admin')}catch(e){}clearDraft()}
+function abmelden(){ADMIN='';CODES={};try{localStorage.removeItem('abfall-admin')}catch(e){}clearDraft();setH({});setTimeout(()=>{laden(true);zeige(view)},0)}
 function setH(n){H=n&&typeof n==='object'?n:{};IDS=Object.keys(H).sort((a,b)=>a.localeCompare(b,'de',{numeric:true}));
   const pick=()=>IDS.includes(mein)?mein:IDS[0]||null;if(!IDS.includes(hausK))hausK=pick();if(!IDS.includes(hausV))hausV=pick();LSset('abfall-cache',H)}
 function syncText(t,ok){const s=$('#sync');s.className='sync'+(ok?' ok':'');s.lastElementChild.textContent=t}
@@ -349,15 +355,18 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 const uhr=()=>new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
 async function api(body,pw=ADMIN){let r;
   try{r=body?await fetch(SKRIPT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,pw}),redirect:'follow'})
-    :await fetch(SKRIPT+(SKRIPT.includes('?')?'&':'?')+'t='+Date.now(),{redirect:'follow'})}catch(e){throw {code:'netz'}}
+    :await fetch(SKRIPT+(SKRIPT.includes('?')?'&':'?')+'h='+encodeURIComponent(CODE)+'&t='+Date.now(),{redirect:'follow'})}catch(e){throw {code:'netz'}}
   let j;try{j=await r.json()}catch(e){throw {code:'antwort'}}
   if(!j||!j.ok)throw {code:(j&&j.error)||'fehler',j};return j}
 let laedt=false;
 async function laden(still){if(laedt)return;laedt=true;
-  try{const j=await api();setH(j.haeuser);syncText('Aktuell · '+uhr(),true);if(!dirty)draft=null;
+  try{if(!istAdmin()&&!CODE){setH({});renderAll();return}
+    const j=istAdmin()?await api({action:'load'}):await api();if(j.codes)CODES=j.codes;setH(j.haeuser);syncText('Aktuell · '+uhr(),true);if(!dirty)draft=null;
     if(!istAdmin()&&ICH&&IDS.length&&!meinePerson()){ICH=null;try{localStorage.removeItem('abfall-ich')}catch(x){}zeige('wer');toast('Dein Name steht nicht mehr in der Liste – bitte neu auswählen');return}
     renderAll();pushAbgleichen()}
-  catch(e){syncText('Offline – letzter Stand',false);if(!still)toast('Keine Verbindung – zeige letzten Stand')}
+  catch(e){if(e.code==='code'&&!istAdmin()){CODE='';codeFalsch=true;ICH=null;try{['abfall-code','abfall-ich','abfall-cache'].forEach(k=>localStorage.removeItem(k))}catch(x){}setH({});syncText('Kein gültiger Code',false);zeige('wer');return}
+    if(e.code==='pw'&&istAdmin()){abmelden();toast('Das Admin-Passwort hat sich geändert – bitte neu anmelden');return}
+    syncText('Offline – letzter Stand',false);if(!still)toast('Keine Verbindung – zeige letzten Stand')}
   finally{laedt=false}}
 async function speichern(ids){
   const haeuser=ids.filter(id=>H[id]).map(id=>({...clone(H[id]),basis:H[id].stand||''}));
@@ -433,18 +442,14 @@ function meinIcs(){const m=meinePerson();if(!m)return '';const {id,p}=m,name=Str
   const ev=(uid,von,bis,titel,text,trigger)=>L.push('BEGIN:VEVENT','UID:'+uid+'@abfallkalender','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+dd(von),'DTEND;VALUE=DATE:'+dd(bis),'SUMMARY:'+e(titel),'DESCRIPTION:'+e(text),'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(titel),'TRIGGER:'+trigger,'END:VALARM','END:VEVENT');
   for(const r of plan(H[id]).filter(r=>key(r.d)>=key(t)&&gleich(r.wer,name)))ev('ich-abfall-'+id+'-'+dd(r.d),r.d,plusTage(r.d,1),'Tonnen rausstellen: '+einzeln(r.s).map(sName).join(', '),'Am Vorabend herausstellen.','-PT6H');
   L.push('END:VCALENDAR');return L.join('\r\n')}
-let werHaus=null;
-function renderWer(){
-  if(!IDS.length){$('#wer').innerHTML=`<p class="empty">${SKRIPT?'Lade Häuser …':'Die App ist noch nicht mit dem Speicher verbunden.'}</p>`;return}
-  const t=heute(),wohnt=p=>{if(!String(p.name||'').trim())return false;const la=parseD(p.leerAb);if(la)return key(la)>key(t);return !!p.bewohntAb||!VAKANT.includes(String(p.status||'').trim().toLowerCase())};
-  const ids=IDS.filter(id=>H[id]&&(H[id].bewohner||[]).some(wohnt));if(werHaus&&!ids.includes(werHaus))werHaus=null;
-  farbeSetzen(werHaus);$('#zuadmin').hidden=!!werHaus;
-  if(!werHaus){$('#wer-schritt').textContent='Willkommen · Schritt 1 von 2';$('#wer-titel').textContent='In welchem Haus wohnst du?';$('#wer-hint').textContent='Tippe auf dein Haus. Danach wählst du deinen Namen.';
-    $('#wer').innerHTML=`<div class="haeuser">${ids.map(id=>{const f=FARBEN[farbeVon(id)];return `<button class="hausw" data-hs="${esc(id)}"><i style="background:${f.acc[0]}"></i><span>${esc(hTitel(id))}<small>${(H[id].bewohner||[]).filter(wohnt).length} Parteien</small></span></button>`}).join('')}</div>`;return}
-  const ps=(H[werHaus].bewohner||[]).filter(wohnt);
-  $('#wer-schritt').textContent='Schritt 2 von 2';$('#wer-titel').textContent='Wer bist du?';$('#wer-hint').textContent='Tippe auf deinen Namen. Danach zeigt dir die App nur deine eigenen Termine.';
-  $('#wer').innerHTML=`<div class="box"><h3>${esc(hTitel(werHaus))}</h3><div class="namen">${ps.map(p=>`<button class="btn" data-wh="${esc(werHaus)}" data-wn="${esc(String(p.name).trim())}">${esc(String(p.name).trim())}</button>`).join('')}</div>
-    <button class="btn sm zurueck" data-zurueck="1">← Anderes Haus</button></div>`}
+function renderWer(){$('#zuadmin').hidden=false;
+  if(!CODE&&!istAdmin()){farbeSetzen(null);$('#wer-schritt').textContent='Willkommen';$('#wer-titel').textContent=codeFalsch?'Dieser QR-Code gilt nicht mehr':'Bitte QR-Code scannen';
+    $('#wer-hint').textContent=(codeFalsch?'Bitte scanne den aktuellen QR-Code. ':'')+'Den QR-Code für dein Haus findest du auf dem Abfallkalender im Hausflur. Scanne ihn mit der Kamera deines Handys – dann öffnet sich hier dein Hauskalender.';$('#wer').innerHTML='';return}
+  if(!IDS.length){$('#wer-schritt').textContent='Willkommen';$('#wer-titel').textContent='Wer bist du?';$('#wer-hint').textContent='';$('#wer').innerHTML='<p class="empty">Lade Daten …</p>';return}
+  const id=IDS[0],t=heute(),wohnt=p=>{if(!String(p.name||'').trim())return false;const la=parseD(p.leerAb);if(la)return key(la)>key(t);return !!p.bewohntAb||!VAKANT.includes(String(p.status||'').trim().toLowerCase())};
+  const ps=(H[id].bewohner||[]).filter(wohnt);farbeSetzen(id);
+  $('#wer-schritt').textContent='Willkommen · '+hTitel(id);$('#wer-titel').textContent='Wer bist du?';$('#wer-hint').textContent='Tippe auf deinen Namen. Danach zeigt dir die App nur deine eigenen Termine.';
+  $('#wer').innerHTML=`<div class="box"><div class="namen">${ps.map(p=>`<button class="btn" data-wh="${esc(id)}" data-wn="${esc(String(p.name).trim())}">${esc(String(p.name).trim())}</button>`).join('')}</div></div>`}
 function renderIch(){const m=meinePerson();
   $('#ich').innerHTML=`<div class="box"><h3>${m?esc(m.p.name):'Niemand ausgewählt'}</h3><p>${m?esc(hTitel(m.id))+(m.p.wohnung?' · '+esc(m.p.wohnung):''):''}</p>
     <div class="tools" style="margin:0"><button class="btn sm" id="wechsel">Person abmelden</button><button class="btn sm" id="neu2">Jetzt neu laden</button></div></div>
@@ -604,8 +609,15 @@ function renderVerwaltung(){farbeSetzen(farbHaus());
     <label class="f" style="margin-top:10px">Hinweise Abfallkalender<textarea id="hinw">${esc((h.hinweise||[]).join('\n'))}</textarea></label>
     <label class="f" style="margin-top:10px">Hinweise Treppenhausreinigung<textarea id="hinwT" placeholder="z. B. Treppe und Podest wischen, Geländer abwischen">${esc((h.treppe_hinweise||[]).join('\n'))}</textarea></label>
     ${h.stand?`<p class="muted" style="font-size:13px;margin:10px 0 0">Zuletzt gespeichert: ${esc(new Date(h.stand).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'}))}</p>`:''}
-    <div class="tools" style="margin:12px 0 0"><button class="btn sm" id="hdel">Dieses Haus löschen</button></div></div>`+geraetBox();
+    <div class="tools" style="margin:12px 0 0"><button class="btn sm" id="hdel">Dieses Haus löschen</button></div></div>`+qrBox()+geraetBox();
 }
+function qrBox(){const url=appUrl(hausV);if(!url)return `<div class="box"><h3>QR-Code für die Mieter</h3><p class="muted">Wird geladen …</p></div>`;
+  if(!window.qrcode)ladeQr().then(()=>{if(view==='verwaltung')renderVerwaltung()}).catch(()=>{});
+  return `<div class="box"><h3>QR-Code für die Mieter</h3><p>Über diesen Code kommen die Mieter von ${esc(hTitel(hausV))} in die App – und sehen nur dieses Haus. Er ist auch auf dem gedruckten Abfallkalender.</p>
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div style="width:120px;height:120px;flex:none;background:#fff;border-radius:10px;overflow:hidden">${qrSvg(url)||''}</div>
+    <p class="muted" style="font-size:13px;word-break:break-all;margin:0;flex:1;min-width:160px">${esc(url)}</p></div>
+    <div class="tools" style="margin:12px 0 0"><button class="btn sm" id="qrsave">Als Bild speichern</button><button class="btn sm" id="qrcopy">Link kopieren</button><button class="btn sm" id="qrneu">Neuen Code erzeugen</button></div>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">„Neuen Code erzeugen“ nur, wenn der alte Code nicht mehr gelten soll – alte Aushänge und Handys müssen dann neu scannen.</p></div>`}
 function geraetBox(){return `
   <div class="box"><h3>Dieses iPhone</h3><p>„Mein Haus“ wird beim Öffnen zuerst gezeigt und auf der Startseite hervorgehoben.</p>
     <label class="f">Mein Haus<select id="mein"><option value="">– keins –</option>${IDS.map(id=>`<option value="${esc(id)}"${id===mein?' selected':''}>${esc(kurz(id))}</option>`).join('')}</select></label>
@@ -678,7 +690,7 @@ function fontsEin(doc,f){if(!f){FF={t:['helvetica','bold'],r:['helvetica','norma
   FF={t:['Fraunces','normal'],r:['Manrope','normal'],b:['Manrope','bold']}}
 const sf=(doc,k,size,col)=>{doc.setFont(...FF[k]);doc.setFontSize(size);doc.setTextColor(...col)};
 function jahre(){const s=new Set();for(const id of IDS)for(const r of plan(H[id]||{bewohner:[],termine:[]}))s.add(r.d.getFullYear());return [...s].sort()}
-function oeffneDruck(){fertig=null;$('#sh-go').textContent='PDF erstellen';ladeJspdf().catch(()=>{});ladeFonts();const y0=heute().getFullYear(),js=[...new Set([...jahre(),y0,y0+1])].sort();$('#sh-plan').value=kmode;
+function oeffneDruck(){fertig=null;$('#sh-go').textContent='PDF erstellen';ladeJspdf().catch(()=>{});ladeQr().catch(()=>{});ladeFonts();const y0=heute().getFullYear(),js=[...new Set([...jahre(),y0,y0+1])].sort();$('#sh-plan').value=kmode;
   const t=heute(),nx=IDS.flatMap(id=>plan(H[id])).map(r=>r.d).filter(d=>key(d)>=key(t)).sort((a,b)=>a-b)[0],def=(nx||t).getFullYear();
   $('#sh-jahr').innerHTML=js.map(j=>`<option${j===def?' selected':''}>${j}</option>`).join('');
   $('#sh-haus').textContent=kurz(hausK);$('#sheet').hidden=false}
@@ -688,16 +700,21 @@ function icons(doc,sorten,x,yMid,h){const seen=new Set();for(const s of sorten){
 function fit(doc,t,w){t=latin(t);if(doc.getTextWidth(t)<=w)return t;while(t.length>1&&doc.getTextWidth(t+'.')>w)t=t.slice(0,-1);return t+'.'}
 /* Eine Seite im Stil der App: Fraunces-Titel, Salbei-Karten, Manrope-Text */
 /* QR-Code zur App (https://salvatore147.github.io/abfallkalender/), vorberechnet – 33×33 Module, Fehlerkorrektur M */
-const QR_N=33,QR=('1fd67c67f,104c1b841,174cb3e5d,17574f75d,17524725d,10571a441,1fd55557f,197cf00,11764bdf9,e87f5a8e,1c473920a,18934f981,1dfee715b,1909aaac,10f55a2ce,1e8fbe0,107368c52,1e94a9e0e,1776342ea,73791722,7709275b,1b34872a6,142ad632,5b9b8dc1,1a60caff0,1d75116,1fd669d5a,10472c913,1754871f8,174d9a77a,174ddaa78,1043cbb80,1fd478b41').split(',').map(h=>parseInt(h,16).toString(2).padStart(QR_N,'0'));
+let qrLib=null;
+function ladeQr(){return qrLib||(qrLib=new Promise((ok,no)=>{if(window.qrcode)return ok(window.qrcode);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';s.onload=()=>ok(window.qrcode);s.onerror=()=>{qrLib=null;no()};document.head.appendChild(s)}))}
+function qrMatrix(text){if(!window.qrcode||!text)return null;const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),m=[];for(let r=0;r<n;r++){let z='';for(let c=0;c<n;c++)z+=q.isDark(r,c)?'1':'0';m.push(z)}return m}
 const QR_TXT=['Digitaler Abfallkalender','Code mit der Handykamera scannen –','immer aktuell, mit Erinnerung am Vorabend.'];
-function qrRuns(){const r=[];QR.forEach((z,y)=>{let x=0;while(x<QR_N){if(z[x]==='1'){let e=x;while(e<QR_N&&z[e]==='1')e++;r.push([x,y,e-x]);x=e}else x++}});return r}
-function qrSvg(){return `<svg viewBox="-2 -2 ${QR_N+4} ${QR_N+4}" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${QR_N+4}" height="${QR_N+4}" fill="#fff"/><path fill="#2B2E28" d="${qrRuns().map(([x,y,w])=>`M${x} ${y}h${w}v1h-${w}z`).join('')}"/></svg>`}
-function qrPdf(doc,x,y,size,DK){const m=size/(QR_N+4);doc.setFillColor(255,255,255);doc.rect(x,y,size,size,'F');doc.setFillColor(...C.ink);
-  for(const [cx,cy,w] of qrRuns())doc.rect(x+(cx+2)*m,y+(cy+2)*m,w*m+.02,m+.02,'F');
+function qrRuns(M){const r=[],n=M.length;M.forEach((z,y)=>{let x=0;while(x<n){if(z[x]==='1'){let e=x;while(e<n&&z[e]==='1')e++;r.push([x,y,e-x]);x=e}else x++}});return r}
+function qrSvg(text){const M=qrMatrix(text);if(!M)return '';const n=M.length;return `<svg viewBox="-2 -2 ${n+4} ${n+4}" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${n+4}" height="${n+4}" fill="#fff"/><path fill="#2B2E28" d="${qrRuns(M).map(([x,y,w])=>`M${x} ${y}h${w}v1h-${w}z`).join('')}"/></svg>`}
+function qrPdf(doc,x,y,size,DK,text){const M=qrMatrix(text);if(!M)return;const n=M.length,m=size/(n+4);doc.setFillColor(255,255,255);doc.rect(x,y,size,size,'F');doc.setFillColor(...C.ink);
+  for(const [cx,cy,w] of qrRuns(M))doc.rect(x+(cx+2)*m,y+(cy+2)*m,w*m+.02,m+.02,'F');
   const tx=x-3;sf(doc,'b',8.5,DK);doc.text(QR_TXT[0],tx,y+size/2-3.2,{align:'right',baseline:'middle'});
   sf(doc,'r',7.8,C.muted);doc.text(latin(QR_TXT[1]),tx,y+size/2+.6,{align:'right',baseline:'middle'});doc.text(latin(QR_TXT[2]),tx,y+size/2+4.1,{align:'right',baseline:'middle'})}
+function qrPng(text,titel){const M=qrMatrix(text);if(!M)return null;const n=M.length,px=24,pad=4*px,W=n*px+2*pad,Hh=W+90,c=document.createElement('canvas');c.width=W;c.height=Hh;const g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,W,Hh);g.fillStyle='#2B2E28';for(const [x,y,w] of qrRuns(M))g.fillRect(pad+x*px,pad+y*px,w*px,px);
+  g.font='600 40px Manrope, sans-serif';g.textAlign='center';g.fillText(titel,W/2,W+40);return c}
 function seite(doc,eyebrow,titel,head,widths,rows,hinweise,first,o={}){const IC=o.icons??3,NC=o.centered??3;const FB=o.fid?FARBEN[farbeVon(o.fid)]:FARBEN.salbei,HEAD=hexRgb(FB.soft[0]),DK=hexRgb(FB.t[0]);
-  const W=297,gap=8,colW=widths.reduce((a,b)=>a+b,0),tot=colW*2+gap,x0=(W-tot)/2,hh=7,R=32,rad=3;
+  const W=297,gap=8,colW=widths.reduce((a,b)=>a+b,0),tot=colW*2+gap,x0=(W-tot)/2,hh=7,R=32,rad=3;if(o.qr&&!qrMatrix(o.qr))o={...o,qr:''};
   const pages=[];for(let i=0;i<rows.length;i+=2*R)pages.push(rows.slice(i,i+2*R));if(!pages.length)pages.push([]);
   const used=[];if(IC>=0)for(const r of rows)for(const s of r.cells[IC]){const a=art(s)||s;if(!used.some(u=>(art(u)||u)===a))used.push(s)}
   pages.forEach((pg,pi)=>{if(!(first&&pi===0))doc.addPage('a4','landscape');
@@ -720,19 +737,19 @@ function seite(doc,eyebrow,titel,head,widths,rows,hinweise,first,o={}){const IC=
     if(used.length){const ly=yEnd+6.5;let lx=x0;used.forEach(s=>{icons(doc,[s],lx,ly,4.6);sf(doc,'r',8.5,C.muted);const n=latin(sName(s));doc.text(n,lx+4.8,ly+.2,{baseline:'middle'});lx+=4.8+doc.getTextWidth(n)+9})}
     let hy=Math.min(yEnd+15.5,196);sf(doc,'r',7.8,C.muted);
     for(const h of hinweise||[]){const ls=doc.splitTextToSize('* '+latin(h),o.qr?tot-82:tot);doc.text(ls,x0,hy);hy+=ls.length*3.5}
-    if(o.qr)qrPdf(doc,x0+tot-18,180,18,DK);
+    if(o.qr)qrPdf(doc,x0+tot-18,180,18,DK,o.qr);
     sf(doc,'r',7,C.muted);doc.text('Stand: '+fmt(heute()),x0+tot,204,{align:'right'});
   })}
 function sIconP(s){const a=art(s);const src=a&&ICONS[ART[a][1]];return src?`<img src="${src}" alt="">`:''}
 function druckSeiten(eyebrow,titel,head,widths,rows,hinweise,o={}){const FS=o.fid?druckFarbe(o.fid):'';const IC=o.icons??3,CL=o.cls||['kw c','dt c','tg c'],R=32,pages=[];for(let i=0;i<rows.length;i+=2*R)pages.push(rows.slice(i,i+2*R));if(!pages.length)pages.push([]);
-  const colW=widths.reduce((a,b)=>a+b,0),tot=colW*2+8,x0=(297-tot)/2;
+  const colW=widths.reduce((a,b)=>a+b,0),tot=colW*2+8,x0=(297-tot)/2;if(o.qr&&!qrMatrix(o.qr))o={...o,qr:''};
   const used=[];if(IC>=0)for(const r of rows)for(const s of r.cells[IC]){const a=art(s)||s;if(!used.some(u=>(art(u)||u)===a))used.push(s)}
   const cg=`<colgroup>${widths.map(w=>`<col style="width:${w}mm">`).join('')}</colgroup>`;
   const tab=(part,rh)=>`<table style="width:${colW}mm;--rh:${rh}mm">${cg}<thead><tr>${head.map((h,i)=>`<th${i<CL.length?' class="c"':''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${part.map(r=>`<tr${r.nf?' class="nf"':''}>${r.cells.map((c,i)=>i===IC?`<td>${[...new Map(c.map(s=>[art(s)||s,s])).values()].map(sIconP).join('')}</td>`:`<td class="${CL[i]||'nm'}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   return pages.map((pg,pi)=>{const per=Math.ceil(pg.length/2)||1,rh=Math.min(5,135/per).toFixed(2);return `<section class="pp" style="${FS}"><div class="kreis"></div><div class="in" style="left:${x0}mm;width:${tot}mm"><p class="ey">${esc(eyebrow)}${pages.length>1?` · Seite ${pi+1} von ${pages.length}`:''}</p><h1>${esc(titel)}</h1>
     <div class="cols">${tab(pg.slice(0,per),rh)}${pg.length>per?tab(pg.slice(per),rh):''}</div>
     <div class="leg">${used.map(s=>`<span>${sIconP(s)}${esc(sName(s))}</span>`).join('')}</div>
-    <div class="hw"${o.qr?' style="padding-right:82mm"':''}>${(hinweise||[]).map(h=>'* '+esc(h)).join('<br>')}</div></div>${o.qr?`<div class="qr" style="right:${x0}mm"><div><b>${QR_TXT[0]}</b><br>${esc(QR_TXT[1])}<br>${esc(QR_TXT[2])}</div>${qrSvg()}</div>`:''}<div class="st" style="right:${x0}mm">Stand: ${fmt(heute())}</div></section>`}).join('')}
+    <div class="hw"${o.qr?' style="padding-right:82mm"':''}>${(hinweise||[]).map(h=>'* '+esc(h)).join('<br>')}</div></div>${o.qr?`<div class="qr" style="right:${x0}mm"><div><b>${QR_TXT[0]}</b><br>${esc(QR_TXT[1])}<br>${esc(QR_TXT[2])}</div>${qrSvg(o.qr)}</div>`:''}<div class="st" style="right:${x0}mm">Stand: ${fmt(heute())}</div></section>`}).join('')}
 function treppeSeite(id,jahr){const {E,rows}=treppe(H[id],jahr),n=E.length||1,w=Math.max(18,Math.min(34,Math.floor((131-8-27)/n)));
   return {head:['KW','Zeitraum',...E.map(f=>f.e)],widths:[8,27,...E.map(()=>w)],rows:rows.map(r=>({cells:[String(r.kw),kurzD(r.mo)+'–'+kurzD(r.so),...r.wer]}))}}
 const TR_HINWEIS=[];
@@ -749,8 +766,8 @@ function druckeDirekt(){
   const titelVon=id=>String(H[id].titel||kurz(id)).replace(/^abfallkalender,?\s*/i,'')||kurz(id);let html='';
   if(was==='ueber'){const ids=IDS.filter(id=>H[id]);if(ids.length<2){toast('Für die Übersicht braucht es mindestens zwei Häuser');return}
     const pl=ids.map(nach),rows=(pl[0]||[]).map(r=>({nf:r.d.getDay()!==5,cells:[String(kw(r.d)),fmt(r.d),WT[r.d.getDay()],r.s,...pl.map(p=>p.find(x=>key(x.d)===key(r.d))?.wer||'–')]}));
-    html=druckSeiten('Abfallkalender '+jahr,'Übersicht – alle Häuser',['KW','Abholdatum','Tag','Tonnen',...ids.map(id=>'Nr. '+kurz(id).slice(5))],[8,20,8,19,...ids.map(()=>26)],rows,H[ids[0]]?.hinweise,{qr:1})}
-  else{const ids=was==='alle'?IDS.filter(id=>H[id]):[hausK];html=ids.map(id=>druckSeiten('Abfallkalender '+jahr,titelVon(id),['KW','Abholdatum','Tag','Tonnen','Wer stellt raus'],[9,23,9,23,52],zeilen(id),H[id].hinweise,{fid:id,qr:1})).join('')}
+    html=druckSeiten('Abfallkalender '+jahr,'Übersicht – alle Häuser',['KW','Abholdatum','Tag','Tonnen',...ids.map(id=>'Nr. '+kurz(id).slice(5))],[8,20,8,19,...ids.map(()=>26)],rows,H[ids[0]]?.hinweise)}
+  else{const ids=was==='alle'?IDS.filter(id=>H[id]):[hausK];html=ids.map(id=>druckSeiten('Abfallkalender '+jahr,titelVon(id),['KW','Abholdatum','Tag','Tonnen','Wer stellt raus'],[9,23,9,23,52],zeilen(id),H[id].hinweise,{fid:id,qr:appUrl(id)})).join('')}
   $('#druckbereich').innerHTML=html;$('#sheet').hidden=true;
   try{window.print()}catch(e){toast('Drucken nicht möglich – bitte „PDF erstellen“ nutzen')}}
 window.addEventListener('afterprint',()=>{$('#druckbereich').innerHTML=''});
@@ -768,9 +785,9 @@ async function druckePdf(){
       name=ids.length>1?`Treppenhaus_alle_${jahr}.pdf`:`Treppenhaus_${kurz(ids[0]).slice(5)}_${jahr}.pdf`}
     else if(was==='ueber'){const ids=IDS.filter(id=>H[id]),pl=ids.map(nach),basis=pl[0]||[];if(ids.length<2){toast('Für die Übersicht braucht es mindestens zwei Häuser');return}
       const rows=basis.map(r=>({nf:r.d.getDay()!==5,cells:[String(kw(r.d)),fmt(r.d),WT[r.d.getDay()],r.s,...pl.map(p=>{const m=p.find(x=>key(x.d)===key(r.d));return m?.wer||'–'})]}));
-      seite(doc,'Abfallkalender '+jahr,'Übersicht – alle Häuser',['KW','Abholdatum','Tag','Tonnen',...ids.map(id=>'Nr. '+kurz(id).slice(5))],[8,20,8,19,...ids.map(()=>26)],rows,H[ids[0]]?.hinweise,true,{qr:1});name=`Uebersicht_${jahr}.pdf`}
+      seite(doc,'Abfallkalender '+jahr,'Übersicht – alle Häuser',['KW','Abholdatum','Tag','Tonnen',...ids.map(id=>'Nr. '+kurz(id).slice(5))],[8,20,8,19,...ids.map(()=>26)],rows,H[ids[0]]?.hinweise,true);name=`Uebersicht_${jahr}.pdf`}
     else{const ids=was==='alle'?IDS.filter(id=>H[id]):[hausK];
-      ids.forEach((id,i)=>seite(doc,'Abfallkalender '+jahr,hausTitel(id),['KW','Abholdatum','Tag','Tonnen','Wer stellt raus'],[9,23,9,23,52],hausZeilen(id),H[id].hinweise,i===0,{fid:id,qr:1}));
+      ids.forEach((id,i)=>seite(doc,'Abfallkalender '+jahr,hausTitel(id),['KW','Abholdatum','Tag','Tonnen','Wer stellt raus'],[9,23,9,23,52],hausZeilen(id),H[id].hinweise,i===0,{fid:id,qr:appUrl(id)}));
       name=was==='alle'?`Abfallkalender_alle_${jahr}.pdf`:`Abfallkalender_${kurz(hausK).slice(5)}_${jahr}.pdf`}
     doc.setProperties({title:name.replace('.pdf','')});
     fertig={blob:new Blob([doc.output('arraybuffer')],{type:'application/pdf'}),name};
@@ -799,17 +816,16 @@ $('#pw-x').addEventListener('click',()=>$('#pwsheet').hidden=true);
 $('#pwsheet').addEventListener('click',e=>{if(e.target.id==='pwsheet')$('#pwsheet').hidden=true});
 $('#pw-form').addEventListener('submit',async e=>{e.preventDefault();const pw=$('#pw-in').value;if(!pw){toast('Bitte das Passwort eingeben');return}
   const btn=$('#pw-go');btn.disabled=true;btn.textContent='Prüfe …';
-  try{await api({action:'login'},pw);ADMIN=pw;LSset('abfall-admin',pw);$('#pwsheet').hidden=true;$('#pw-in').value='';hausK=hausV=IDS.includes(mein)?mein:IDS[0]||null;zeige('verwaltung');toast('Angemeldet – du kannst jetzt ändern und drucken')}
+  try{await api({action:'login'},pw);ADMIN=pw;LSset('abfall-admin',pw);$('#pwsheet').hidden=true;$('#pw-in').value='';await laden(true);hausK=hausV=IDS.includes(mein)?mein:IDS[0]||null;zeige('verwaltung');toast('Angemeldet – du kannst jetzt ändern und drucken')}
   catch(x){toast(x.code==='pw'?'Das Passwort stimmt nicht':x.code==='gesperrt'?'Zu viele Versuche – bitte in 15 Minuten nochmal':'Keine Verbindung – bitte später nochmal')}
   finally{btn.disabled=false;btn.textContent='Anmelden'}});
 $('#zuadmin').addEventListener('click',oeffneLogin);
-$('#wer').addEventListener('click',e=>{const hs=e.target.closest('[data-hs]');if(hs){werHaus=hs.dataset.hs;renderWer();window.scrollTo(0,0);return}
-  if(e.target.closest('[data-zurueck]')){werHaus=null;renderWer();return}
+$('#wer').addEventListener('click',e=>{
   const b=e.target.closest('[data-wh]');if(!b)return;ICH={h:b.dataset.wh,n:b.dataset.wn};LSset('abfall-ich',ICH);zeige('heute')});
 $('#ich').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.push){pushEinschalten(b.dataset.push,b);return}
   if(b.dataset.pushaus){pushAusschalten(b.dataset.pushaus,b);return}
-  if(b.id==='wechsel'){pushAbmelden();ICH=null;werHaus=null;try{localStorage.removeItem('abfall-ich')}catch(x){}zeige('wer')}
+  if(b.id==='wechsel'){pushAbmelden();ICH=null;try{localStorage.removeItem('abfall-ich')}catch(x){}zeige('wer')}
   else if(b.id==='neu2'){await laden();toast('Neu geladen')}
   else if(b.id==='inst2'){try{localStorage.removeItem('abfall-install-weg')}catch(x){}renderInstall();renderIch();window.scrollTo(0,0)}
   else if(b.id==='admin2')oeffneLogin()});
@@ -830,6 +846,10 @@ vw.addEventListener('input',e=>{const el=e.target;if(!draft)return;
   else if(el.id==='hinwT'){draft.treppe_hinweise=el.value.split('\n').map(x=>x.trim()).filter(Boolean);markDirty()}});
 vw.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='neu'){await laden();toast('Neu geladen');return}
+  if(b.id==='qrcopy'){try{await navigator.clipboard.writeText(appUrl(hausV));toast('Link kopiert')}catch(x){toast('Kopieren nicht möglich')}return}
+  if(b.id==='qrsave'){const c=qrPng(appUrl(hausV),hTitel(hausV));if(!c){toast('QR-Code noch nicht geladen');return}c.toBlob(async bl=>{const n='QR-Code '+hTitel(hausV)+'.png';if(!(await teilen(bl,n))){const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=n;a.click()}},'image/png');return}
+  if(b.id==='qrneu'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich? Alter Code wird ungültig';return}
+    try{const j=await api({action:'neuercode',id:hausV});CODES=j.codes||CODES;toast('Neuer Code erzeugt – bitte neu ausdrucken')}catch(x){toast('Hat nicht geklappt')}renderVerwaltung();return}
   if(b.dataset.push){pushEinschalten(b.dataset.push,b);return}
   if(b.dataset.pushaus){pushAusschalten(b.dataset.pushaus,b);return}
   if(b.id==='abmelden'){if(dirty&&b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Ungespeichertes verwerfen?';return}abmelden();zeige('heute');toast('Abgemeldet');return}
@@ -858,7 +878,7 @@ $('#save').addEventListener('click',async()=>{const btn=$('#save');btn.disabled=
 
 /* ---------- Start ---------- */
 try{localStorage.removeItem('abfall-cfg')}catch(e){}/* alter Zugangscode wird nicht mehr gebraucht */
-setH(LS('abfall-cache'));
+setH(istAdmin()||CODE?LS('abfall-cache'):{});
 zeige('heute');syncText('Lade …',false);laden(true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dirty)laden(true)});
 setInterval(()=>{if(!document.hidden&&!dirty&&view!=='verwaltung')laden(true)},60000);
