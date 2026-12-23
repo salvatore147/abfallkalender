@@ -781,7 +781,10 @@ setH(LS('abfall-cache'));
 zeige('heute');syncText('Lade …',false);laden(true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dirty)laden(true)});
 setInterval(()=>{if(!document.hidden&&!dirty&&view!=='verwaltung')laden(true)},60000);
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* Updates: beim Zurückholen der App nach neuer Version fragen und dann einmal neu laden */
+if('serviceWorker' in navigator){const hatteSW=!!navigator.serviceWorker.controller;let neu=false;
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hatteSW||neu||dirty)return;neu=true;location.reload()})}
 }
 </script>
 </body>

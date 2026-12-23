@@ -1,5 +1,5 @@
 // Offline-Speicher der App. Bei jeder neuen Version VERSION hochzaehlen.
-const VERSION = 'abfall-v16';
+const VERSION = 'abfall-v17';
 const DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'fraunces-600.ttf', 'manrope-500.ttf', 'manrope-700.ttf',
   'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
@@ -18,7 +18,7 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin) return; // Google-Daten nie zwischenspeichern
   if (e.request.mode === 'navigate') {
     // Seite: erst Netz (damit Updates ankommen), offline aus dem Speicher
-    e.respondWith(fetch(e.request).then(r => { const k = r.clone(); caches.open(VERSION).then(c => c.put('index.html', k)); return r; })
+    e.respondWith(fetch(e.request, { cache: 'no-store' }).then(r => { const k = r.clone(); caches.open(VERSION).then(c => c.put('index.html', k)); return r; })
       .catch(() => caches.match('index.html')));
     return;
   }

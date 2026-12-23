@@ -8,6 +8,7 @@ App liegt als Web-App auf dem Home-Bildschirm. Oberfläche und Texte auf Deutsch
 ## Aufbau
 - `index.html` – die ganze App (HTML, CSS, JS in einer Datei, kein Build-Schritt).
 - `sw.js` – Service Worker (Offline). **Bei jeder Änderung `VERSION` hochzählen** (`abfall-vN`), sonst sehen die iPhones die neue Version nicht.
+  Die Seite fragt beim Zurückholen der App (`visibilitychange`) nach einem neuen Service Worker und lädt nach dem Wechsel einmal neu (nicht bei ungespeicherten Änderungen). Navigation holt `index.html` mit `cache:'no-store'`.
 - `manifest.webmanifest`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` – App-Icon/Name.
 - `fraunces-600.ttf`, `manrope-500.ttf`, `manrope-700.ttf` – Schriften (Subset Latin-1), werden in die Seite und ins PDF eingebettet.
 - Bibliotheken von cdnjs: jsPDF 2.5.1 (PDF), SheetJS xlsx 0.18.5 (AWG-Import). Der Service Worker cacht sie.
