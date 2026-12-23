@@ -52,6 +52,16 @@ main{max-width:640px;margin:0 auto;padding:8px max(16px,env(safe-area-inset-righ
 </header>
 
 <main>
+<div id="install" hidden></div>
+<style>
+#install .box{border-color:var(--acc);margin:10px 0 4px}
+#install h3{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#install .x{border:0;background:none;font-family:Manrope,system-ui,sans-serif;color:var(--muted);font-size:14px;font-weight:600;padding:4px 0}
+#install ol{margin:8px 0 0;padding-left:22px;line-height:1.5}
+#install li{margin-bottom:6px}
+#install .ico{display:inline-block;width:18px;height:18px;vertical-align:-3px;color:var(--acc-t)}
+#install .klein{font-size:13px;margin:8px 0 0}
+</style>
 
 <style>
 .hero{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 20px;margin-top:10px;position:relative;overflow:hidden}
@@ -439,7 +449,26 @@ function renderIch(){const m=meinePerson();
   $('#ich').innerHTML=`<div class="box"><h3>${m?esc(m.p.name):'Niemand ausgewählt'}</h3><p>${m?esc(hTitel(m.id))+(m.p.wohnung?' · '+esc(m.p.wohnung):''):''}</p>
     <div class="tools" style="margin:0"><button class="btn sm" id="wechsel">Person abmelden</button><button class="btn sm" id="neu2">Jetzt neu laden</button></div></div>
   ${m?pushBox('mieter'):''}
+  ${!standalone()&&LS('abfall-install-weg')?`<div class="box"><h3>App aufs Handy holen</h3><p>Anleitung zum Hinzufügen auf den Home-Bildschirm.</p><button class="btn sm" id="inst2">Anleitung zeigen</button></div>`:''}
   <div class="box"><h3>Hausverwaltung</h3><p>Ändern, Termine importieren und Drucken nur mit Passwort.</p><button class="btn" id="admin2">Anmelden</button></div>`}
+
+/* ---------- Anleitung: App zum Home-Bildschirm hinzufügen (nur im Browser, nicht in der installierten App) ---------- */
+const UA=navigator.userAgent,IST_IOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),IST_ANDROID=/Android/.test(UA);
+let installEvt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;renderInstall()});
+window.addEventListener('appinstalled',()=>{installEvt=null;renderInstall()});
+const ICO_TEILEN='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+const ICO_PLUS='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+function installHtml(mitX){const ipad=/iPad/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1);
+  const kopf=`<h3>App aufs Handy holen${mitX?'<button class="x" data-inst="weg">Ausblenden</button>':''}</h3><p>Einmal zum Home-Bildschirm hinzufügen – dann öffnet sich der Abfallkalender wie eine App und kann dich am Vorabend erinnern.</p>`;
+  if(IST_IOS)return kopf+`<ol><li>${ipad?'Oben rechts':'Unten in der Leiste'} auf <b>Teilen</b> ${ICO_TEILEN} tippen.</li><li>Etwas nach unten scrollen und <b>„Zum Home-Bildschirm“</b> ${ICO_PLUS} wählen.</li><li>Oben rechts auf <b>„Hinzufügen“</b> tippen.</li><li>Den Abfallkalender ab jetzt über das neue Symbol auf dem Home-Bildschirm öffnen.</li></ol><p class="muted klein">Am besten in Safari öffnen. Siehst du kein Teilen-Symbol, einmal kurz nach oben wischen, dann erscheint die Leiste.</p>`;
+  if(IST_ANDROID)return kopf+(installEvt?`<button class="btn pri" data-inst="los" style="width:100%;margin-top:4px">App installieren</button><p class="muted klein">Oder von Hand:</p>`:'')+`<ol><li>Oben rechts auf das Menü <b>⋮</b> tippen.</li><li><b>„App installieren“</b> oder <b>„Zum Startbildschirm hinzufügen“</b> wählen.</li><li>Mit <b>„Installieren“</b> bzw. <b>„Hinzufügen“</b> bestätigen.</li><li>Den Abfallkalender ab jetzt über das neue Symbol öffnen.</li></ol><p class="muted klein">Am besten in Google Chrome öffnen.</p>`;
+  return kopf+`<p class="muted klein" style="margin-top:0"><b>iPhone:</b> in Safari Teilen ${ICO_TEILEN} → „Zum Home-Bildschirm“.<br><b>Android:</b> in Chrome Menü ⋮ → „App installieren“.</p>`}
+function renderInstall(){const el=$('#install');if(!el)return;const zeigen=!standalone()&&(IST_IOS||IST_ANDROID)&&!LS('abfall-install-weg');
+  el.hidden=!zeigen;el.innerHTML=zeigen?`<div class="box">${installHtml(true)}</div>`:''}
+$('#install').addEventListener('click',async e=>{const b=e.target.closest('[data-inst]');if(!b)return;
+  if(b.dataset.inst==='weg'){LSset('abfall-install-weg',1);renderInstall();toast('Anleitung findest du unter „Ich“');return}
+  if(b.dataset.inst==='los'&&installEvt){installEvt.prompt();try{await installEvt.userChoice}catch(x){}installEvt=null;renderInstall()}});
 
 /* ---------- Benachrichtigungen (OneSignal Web Push) ---------- */
 /* Mieter: external_id "m|<haus>|<name>" -> Erinnerung am Vorabend. Verwaltung: Tag rolle=admin -> Terminliste läuft aus.
@@ -762,7 +791,7 @@ function zeige(v){const A=istAdmin();if(!A&&v==='verwaltung')v='heute';if(A&&v==
   if(!A&&ICH)hausK=ICH.h;
   $('#savebar').hidden=!(dirty&&v==='verwaltung');renderAll();window.scrollTo(0,0);
   if(v==='kalender')setTimeout(()=>$('#k-now')?.scrollIntoView({block:'center'}),30)}
-function renderAll(){const A=istAdmin(),m=!A&&meinePerson();farbeSetzen(farbHaus());
+function renderAll(){const A=istAdmin(),m=!A&&meinePerson();farbeSetzen(farbHaus());renderInstall();
   $('#hallo').textContent=A?'Hausverwaltung · ':m?String(m.p.name).trim()+' · ':'';
   if(view==='wer')renderWer();if(view==='heute')A?renderHeute():renderMeinHeute();if(view==='kalender')renderKalender();if(view==='verwaltung')renderVerwaltung();if(view==='ich')renderIch()}
 function oeffneLogin(){$('#pw-in').value='';$('#pwsheet').hidden=false;setTimeout(()=>$('#pw-in').focus(),60)}
@@ -782,6 +811,7 @@ $('#ich').addEventListener('click',async e=>{const b=e.target.closest('button');
   if(b.dataset.pushaus){pushAusschalten(b.dataset.pushaus,b);return}
   if(b.id==='wechsel'){pushAbmelden();ICH=null;werHaus=null;try{localStorage.removeItem('abfall-ich')}catch(x){}zeige('wer')}
   else if(b.id==='neu2'){await laden();toast('Neu geladen')}
+  else if(b.id==='inst2'){try{localStorage.removeItem('abfall-install-weg')}catch(x){}renderInstall();renderIch();window.scrollTo(0,0)}
   else if(b.id==='admin2')oeffneLogin()});
 
 document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)zeige(b.dataset.v)});
