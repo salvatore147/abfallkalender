@@ -343,7 +343,7 @@ let laedt=false;
 async function laden(still){if(laedt)return;laedt=true;
   try{const j=await api();setH(j.haeuser);syncText('Aktuell · '+uhr(),true);if(!dirty)draft=null;
     if(!istAdmin()&&ICH&&IDS.length&&!meinePerson()){ICH=null;try{localStorage.removeItem('abfall-ich')}catch(x){}zeige('wer');toast('Dein Name steht nicht mehr in der Liste – bitte neu auswählen');return}
-    renderAll()}
+    renderAll();pushAbgleichen()}
   catch(e){syncText('Offline – letzter Stand',false);if(!still)toast('Keine Verbindung – zeige letzten Stand')}
   finally{laedt=false}}
 async function speichern(ids){
@@ -435,7 +435,38 @@ function renderWer(){
 function renderIch(){const m=meinePerson();
   $('#ich').innerHTML=`<div class="box"><h3>${m?esc(m.p.name):'Niemand ausgewählt'}</h3><p>${m?esc(hTitel(m.id))+(m.p.wohnung?' · '+esc(m.p.wohnung):''):''}</p>
     <div class="tools" style="margin:0"><button class="btn sm" id="wechsel">Person abmelden</button><button class="btn sm" id="neu2">Jetzt neu laden</button></div></div>
+  ${m?pushBox('mieter'):''}
   <div class="box"><h3>Hausverwaltung</h3><p>Ändern, Termine importieren und Drucken nur mit Passwort.</p><button class="btn" id="admin2">Anmelden</button></div>`}
+
+/* ---------- Benachrichtigungen (OneSignal Web Push) ---------- */
+/* Mieter: external_id "m|<haus>|<name>" -> Erinnerung am Vorabend. Verwaltung: Tag rolle=admin -> Terminliste läuft aus.
+   Versand macht das Google-Skript (Benachrichtigungen.gs) jeden Abend. */
+const ONESIGNAL_APP_ID='f0b1ec00-4b35-41af-9215-c2f9b6cab42f',ONESIGNAL_SAFARI_ID='web.onesignal.auto.20044851-a7f8-4507-9604-3e42dc43ffbf';
+const pushOK=()=>!!ONESIGNAL_APP_ID;
+const standalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
+let OS=null;
+function osLaden(){if(!pushOK())return Promise.resolve(null);if(OS)return OS;
+  OS=new Promise(ok=>{window.OneSignalDeferred=window.OneSignalDeferred||[];OneSignalDeferred.push(async O=>{try{await O.init({appId:ONESIGNAL_APP_ID,safari_web_id:ONESIGNAL_SAFARI_ID,serviceWorkerPath:'abfallkalender/sw.js',serviceWorkerParam:{scope:'/abfallkalender/'},autoResubscribe:true});ok(O)}catch(e){ok(null)}});
+    const s=document.createElement('script');s.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';s.defer=true;s.onerror=()=>ok(null);document.head.appendChild(s)});return OS}
+const pushId=m=>'m|'+m.id+'|'+String(m.p.name).trim();
+function pushStatus(){if(!('Notification' in window))return standalone()?'nicht':'homescreen';if(Notification.permission==='granted')return 'an';if(Notification.permission==='denied')return 'aus';return 'frage'}
+function pushBox(rolle){if(!pushOK())return '';const s=pushStatus();
+  const txt=rolle==='admin'?'Nachricht, wenn die Abholtermine eines Hauses in den nächsten Wochen auslaufen.':'Am Vorabend gegen 18 Uhr eine Nachricht, wenn du mit dem Rausstellen dran bist.';
+  const zustand=s==='an'?'<b class="du">Eingeschaltet</b>':s==='aus'?'In den iPhone-Einstellungen ausgeschaltet. Unter Einstellungen → Mitteilungen → Abfall wieder erlauben.':s==='homescreen'?'Funktioniert nur, wenn die App vom Home-Bildschirm geöffnet wird.':s==='nicht'?'Dieses Gerät unterstützt das leider nicht.':'';
+  return `<div class="box"><h3>Benachrichtigung</h3><p>${txt}</p>${zustand?`<p style="margin:0 0 10px">${zustand}</p>`:''}${s==='frage'||s==='an'?`<button class="btn${s==='an'?' sm':' pri'}" data-push="${rolle}">${s==='an'?'Erneut verbinden':'Benachrichtigung einschalten'}</button>`:''}</div>`}
+/* Tippen auf den Knopf: Erlaubnis im selben Tipp anfragen (iOS verlangt die Geste) */
+async function pushEinschalten(rolle,btn){btn.disabled=true;btn.textContent='Einen Moment …';
+  try{const O=await osLaden();if(!O)throw 0;await O.Notifications.requestPermission();
+    if(!O.Notifications.permission){toast('Benachrichtigung nicht erlaubt');return}
+    if(rolle==='admin'){await O.User.addTags({rolle:'admin'})}
+    else{const m=meinePerson();if(!m)return;await O.login(pushId(m));await O.User.addTags({rolle:'mieter',haus:m.id})}
+    toast('Benachrichtigung eingeschaltet')}
+  catch(e){toast('Einschalten hat nicht geklappt – bitte später nochmal')}
+  finally{renderAll()}}
+/* Beim Start still mit dem richtigen Namen verbinden, falls schon erlaubt */
+async function pushAbgleichen(){if(!pushOK()||pushStatus()!=='an')return;const O=await osLaden();if(!O)return;
+  try{if(istAdmin())await O.User.addTags({rolle:'admin'});const m=!istAdmin()&&meinePerson();if(m&&O.User.externalId!==pushId(m))await O.login(pushId(m))}catch(e){}}
+async function pushAbmelden(){if(!pushOK()||!OS)return;const O=await OS;if(!O)return;try{await O.logout()}catch(e){}}
 
 /* ---------- Farbschema je Haus ---------- */
 /* [Akzent hell, Akzent dunkel, Schrift auf Akzent hell/dunkel, Flaeche hell/dunkel, Text-Akzent hell/dunkel] */
@@ -540,6 +571,7 @@ function geraetBox(){return `
   <div class="box"><h3>Dieses iPhone</h3><p>„Mein Haus“ wird beim Öffnen zuerst gezeigt und auf der Startseite hervorgehoben.</p>
     <label class="f">Mein Haus<select id="mein"><option value="">– keins –</option>${IDS.map(id=>`<option value="${esc(id)}"${id===mein?' selected':''}>${esc(kurz(id))}</option>`).join('')}</select></label>
     <div class="tools" style="margin:12px 0 0"><button class="btn sm" id="neu">Jetzt neu laden</button><button class="btn sm" id="abmelden">Abmelden (Hausverwaltung)</button></div></div>
+  ${pushBox('admin')}
   <div class="box"><h3>Häuser und Sicherung</h3><p>Startdatei oder Sicherung (.json) einlesen, eine Sicherung aller Häuser speichern oder ein weiteres Haus anlegen.</p>
     <div class="tools"><button class="btn" id="jimp">Startdatei / Sicherung einlesen</button><button class="btn" id="jexp">Sicherung speichern</button></div>
     <div class="rhead" style="margin-top:6px"><input type="text" id="nhaus" placeholder="z. B. Vogelsangstraße 10" aria-label="Neues Haus"><button class="btn sm" id="nadd">Anlegen</button></div></div>`}
@@ -726,7 +758,8 @@ $('#wer').addEventListener('click',e=>{const hs=e.target.closest('[data-hs]');if
   if(e.target.closest('[data-zurueck]')){werHaus=null;renderWer();return}
   const b=e.target.closest('[data-wh]');if(!b)return;ICH={h:b.dataset.wh,n:b.dataset.wn};LSset('abfall-ich',ICH);zeige('heute')});
 $('#ich').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.id==='wechsel'){ICH=null;werHaus=null;try{localStorage.removeItem('abfall-ich')}catch(x){}zeige('wer')}
+  if(b.dataset.push){pushEinschalten(b.dataset.push,b);return}
+  if(b.id==='wechsel'){pushAbmelden();ICH=null;werHaus=null;try{localStorage.removeItem('abfall-ich')}catch(x){}zeige('wer')}
   else if(b.id==='neu2'){await laden();toast('Neu geladen')}
   else if(b.id==='admin2')oeffneLogin()});
 
@@ -746,6 +779,7 @@ vw.addEventListener('input',e=>{const el=e.target;if(!draft)return;
   else if(el.id==='hinwT'){draft.treppe_hinweise=el.value.split('\n').map(x=>x.trim()).filter(Boolean);markDirty()}});
 vw.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='neu'){await laden();toast('Neu geladen');return}
+  if(b.dataset.push){pushEinschalten(b.dataset.push,b);return}
   if(b.id==='abmelden'){if(dirty&&b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Ungespeichertes verwerfen?';return}abmelden();zeige('heute');toast('Abgemeldet');return}
   if(b.id==='jimp'){$('#file').click();return}
   if(b.id==='jexp'){exportiereJson();return}
@@ -776,6 +810,8 @@ setH(LS('abfall-cache'));
 zeige('heute');syncText('Lade …',false);laden(true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dirty)laden(true)});
 setInterval(()=>{if(!document.hidden&&!dirty&&view!=='verwaltung')laden(true)},60000);
+/* Push-SDK früh laden, damit der Knopf die Erlaubnis sofort im Tipp anfragen kann */
+if(pushOK()&&'Notification' in window&&Notification.permission!=='denied')osLaden();
 /* Updates: beim Zurückholen der App nach neuer Version fragen und dann einmal neu laden */
 if('serviceWorker' in navigator){const hatteSW=!!navigator.serviceWorker.controller;let neu=false;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{});

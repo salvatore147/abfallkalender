@@ -62,6 +62,14 @@ App liegt als Web-App auf dem Home-Bildschirm. Oberfläche und Texte auf Deutsch
 - Ein Jahr (auch 53 Termine/Wochen) muss auf **eine** Seite passen; bei mehr Zeilen werden sie niedriger.
 - Treppenhaus: ein Blatt pro Etage.
 
+## Benachrichtigungen (Web Push über OneSignal)
+- OneSignal-App „pasquals App“ (App-ID in `ONESIGNAL_APP_ID`, öffentlich), Integration „Custom code“, Site URL https://salvatore147.github.io.
+- `sw.js` lädt ganz oben `OneSignalSDK.sw.js` (ein gemeinsamer Service Worker, Scope `/abfallkalender/`); `OneSignal.init` mit `serviceWorkerPath:'abfallkalender/sw.js'`.
+- Knopf „Benachrichtigung einschalten“: Mieter unter „Ich“ (`OneSignal.login('m|<haus>|<name>')`, Tags rolle=mieter, haus), Verwaltung unter „Dieses iPhone“ (Tag rolle=admin).
+  Erlaubnis nur im Tipp anfragen (iOS); SDK wird beim Start vorgeladen. Beim Abmelden der Person `OneSignal.logout()`.
+- Versand: Datei `Benachrichtigungen.gs` im Apps-Script-Projekt (nicht im Repo), Zeitauslöser täglich 18–19 Uhr (`abendMeldung`):
+  Mieter, die morgen dran sind; Verwaltung bei 28/14/7 Tagen vor Ende der Terminliste. API-Schlüssel in den Skripteigenschaften (`ONESIGNAL_API_KEY`).
+
 ## Farbschema je Haus
 - Jedes Haus hat eine eigene Akzentfarbe (`FARBEN` in `index.html`: salbei, taube, malve, sand, koralle), Feld `farbe` im Haus-Datensatz,
   wählbar unter Verwaltung → „Farbe des Hauses“. Ohne Feld: Nr. 2 Salbei, Nr. 6 Taubenblau, Nr. 8 Malve (`STANDARD_FARBE`).
