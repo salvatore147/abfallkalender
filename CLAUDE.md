@@ -66,7 +66,7 @@ App liegt als Web-App auf dem Home-Bildschirm. Oberfläche und Texte auf Deutsch
   wählbar unter Verwaltung → „Farbe des Hauses“. Ohne Feld: Nr. 2 Salbei, Nr. 6 Taubenblau, Nr. 8 Malve (`STANDARD_FARBE`).
 - Gilt für die App (CSS-Variablen `--acc`, `--acc-ink`, `--soft`, `--acc-t`, gesetzt von `farbeSetzen()`), sowie Kopf/Kreis/Überschrift
   von Druck und PDF. Mieter: Farbe des eigenen Hauses. Admin: Kalender → gewähltes Haus, Verwaltung → bearbeitetes Haus, Heute → „Mein Haus“.
-  Übersicht aller Häuser bleibt Salbei. Stil (Schriften, Layout) ist für alle gleich.
+  Übersicht aller Häuser bleibt Salbei. Auch Hintergrund (`--bg`), Linien (`--line`), Karten im Dunkelmodus (`--card`) und `theme-color` sind je Haus getönt. Stil (Schriften, Layout) ist für alle gleich.
 
 ## Design „Ruhig“
 Salbei `#8FAE94`, Papier `#FBFAF6`, Tinte `#2B2E28`, Kopf `#E7F0E5`, Nicht-Freitag-Markierung `#F6E3C2`/`#6B4A12`.

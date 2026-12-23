@@ -430,17 +430,20 @@ function renderIch(){const m=meinePerson();
 /* ---------- Farbschema je Haus ---------- */
 /* [Akzent hell, Akzent dunkel, Schrift auf Akzent hell/dunkel, Flaeche hell/dunkel, Text-Akzent hell/dunkel] */
 const FARBEN={
-  salbei:{n:'Salbeigrün',acc:['#8FAE94','#9DBB94'],ink:['#F4FAF4','#16200F'],soft:['#E7F0E5','#2D3A2B'],t:['#56755C','#9DBB94']},
-  taube:{n:'Taubenblau',acc:['#7FA8BE','#93BBD0'],ink:['#FFFFFF','#0F1E27'],soft:['#E5EFF4','#24323A'],t:['#4A7186','#9CC3D7']},
-  malve:{n:'Malve',acc:['#B996B7','#CBAFC9'],ink:['#FFFFFF','#2A2030'],soft:['#F3EAF2','#372D37'],t:['#87628A','#D4BBD2']},
-  sand:{n:'Sand',acc:['#C9A45C','#D6B676'],ink:['#2F2611','#241C0A'],soft:['#F5EDDA','#3A3220'],t:['#8A6A27','#DCC089']},
-  koralle:{n:'Koralle',acc:['#E0907A','#E8A592'],ink:['#FFFFFF','#2A1610'],soft:['#FBE9E3','#3D2B26'],t:['#A65A45','#EDB3A3']}};
+  salbei:{n:'Salbeigrün',acc:['#8FAE94','#9DBB94'],ink:['#F4FAF4','#16200F'],soft:['#E7F0E5','#2D3A2B'],t:['#56755C','#9DBB94'],bg:['#F1F5EF','#1A1E19'],line:['#DDE6D9','#323A2F'],card:['#FFFFFF','#24271F']},
+  taube:{n:'Taubenblau',acc:['#7FA8BE','#93BBD0'],ink:['#FFFFFF','#0F1E27'],soft:['#E5EFF4','#24323A'],t:['#4A7186','#9CC3D7'],bg:['#EEF4F7','#171F24'],line:['#D6E3EA','#2E3B43'],card:['#FFFFFF','#1F292F']},
+  malve:{n:'Malve',acc:['#B996B7','#CBAFC9'],ink:['#FFFFFF','#2A2030'],soft:['#F3EAF2','#372D37'],t:['#87628A','#D4BBD2'],bg:['#F7F0F6','#1F1A1F'],line:['#E8DAE6','#3E333D'],card:['#FFFFFF','#2A232A']},
+  sand:{n:'Sand',acc:['#C9A45C','#D6B676'],ink:['#2F2611','#241C0A'],soft:['#F5EDDA','#3A3220'],t:['#8A6A27','#DCC089'],bg:['#F8F3E7','#1F1B13'],line:['#EADFC6','#3F3826'],card:['#FFFFFF','#2A251C']},
+  koralle:{n:'Koralle',acc:['#E0907A','#E8A592'],ink:['#FFFFFF','#2A1610'],soft:['#FBE9E3','#3D2B26'],t:['#A65A45','#EDB3A3'],bg:['#FBF1EE','#221A18'],line:['#F0DCD5','#443430'],card:['#FFFFFF','#2D2320']}};
 const STANDARD_FARBE={'vogelsangstr-2':'salbei','vogelsangstr-6':'taube','vogelsangstr-8':'malve'};
 const farbeVon=id=>{const f=id&&H[id]?.farbe;return FARBEN[f]?f:(STANDARD_FARBE[id]||'salbei')};
 const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 let farbeJetzt='';
 function farbeSetzen(id){const k=farbeVon(id);if(k===farbeJetzt)return;farbeJetzt=k;const f=FARBEN[k],r=document.documentElement.style,ld=a=>`light-dark(${a[0]},${a[1]})`;
-  r.setProperty('--acc',ld(f.acc));r.setProperty('--acc-ink',ld(f.ink));r.setProperty('--soft',ld(f.soft));r.setProperty('--acc-t',ld(f.t))}
+  farbeAnwenden(f)}
+function farbeAnwenden(f){const r=document.documentElement.style,ld=a=>`light-dark(${a[0]},${a[1]})`;
+  r.setProperty('--acc',ld(f.acc));r.setProperty('--acc-ink',ld(f.ink));r.setProperty('--soft',ld(f.soft));r.setProperty('--acc-t',ld(f.t));r.setProperty('--bg',ld(f.bg));r.setProperty('--line',ld(f.line));r.setProperty('--card',ld(f.card));
+  const dunkel=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);document.querySelector('meta[name=theme-color]')?.setAttribute('content',dunkel?f.bg[1]:f.bg[0])}
 /* Haus, dessen Farben gerade gelten */
 function farbHaus(){if(!istAdmin())return ICH?.h;if(view==='kalender')return hausK;if(view==='verwaltung')return hausV;return IDS.includes(mein)?mein:null}
 const druckFarbe=id=>{const f=FARBEN[farbeVon(id)];return `--p-head:${f.soft[0]};--p-dk:${f.t[0]}`};
@@ -725,7 +728,7 @@ $('#ics').addEventListener('click',async()=>{if(!istAdmin()){const m=meinePerson
   if(!hausK)return;if(await teilen(new Blob([icsText(hausK)],{type:'text/calendar'}),'Abfall_'+kurz(hausK).replace(/\s+/g,'_')+'.ics'))toast('Termine mit Erinnerung am Vorabend um 18 Uhr')});
 $('#jump').addEventListener('click',()=>$('#k-now')?.scrollIntoView({block:'center',behavior:'smooth'}));
 const vw=$('#verwaltung');
-vw.addEventListener('change',e=>{if(e.target.id==='farbe'&&draft){draft.farbe=e.target.value;markDirty();const f=FARBEN[draft.farbe],r=document.documentElement.style,ld=a=>`light-dark(${a[0]},${a[1]})`;farbeJetzt='';r.setProperty('--acc',ld(f.acc));r.setProperty('--acc-ink',ld(f.ink));r.setProperty('--soft',ld(f.soft));r.setProperty('--acc-t',ld(f.t));return}
+vw.addEventListener('change',e=>{if(e.target.id==='farbe'&&draft){draft.farbe=e.target.value;markDirty();farbeJetzt='';farbeAnwenden(FARBEN[draft.farbe]);return}
   if(e.target.id==='mein'){mein=e.target.value;LSset('abfall-mein',mein);if(mein){hausK=mein;if(!dirty){hausV=mein;draft=null;renderVerwaltung()}}toast(mein?kurz(mein)+' ist jetzt dein Haus':'Kein Haus ausgewählt')}});
 vw.addEventListener('input',e=>{const el=e.target;if(!draft)return;
   if(el.dataset.f){const p=draft.bewohner[+el.dataset.i];let v=el.value;if(el.type==='date')v=v?fmt(parseD(v)):'';p[el.dataset.f]=v;markDirty();if(el.tagName==='SELECT'||el.type==='date')renderVerwaltung()}
