@@ -399,6 +399,7 @@ function renderMeinHeute(){
       <div class="bins">${einzeln(n.s).map(s=>`<div class="bin">${sIcon(s)}<span>${esc(sName(s))}</span></div>`).join('')}</div>
       ${meine.length>1?`<p class="hint muted">Danach: ${meine.slice(1,4).map(r=>`${WT[r.d.getDay()]} ${kurzD(r.d)}`).join(' · ')}</p>`:''}</div>`}
   else html=`<div class="hero"><p class="when">Tonnen</p><h2>Gerade nicht dran</h2><p class="hint">In der aktuellen Terminliste bist du nicht mit dem Rausstellen dran.</p></div>`;
+  if(H[id].hinweise?.length)html+=`<p class="muted" style="font-size:13px;margin:12px 4px 0">${H[id].hinweise.map(x=>'* '+esc(x)).join('<br>')}</p>`;
   if(rows.length>1)html+=`<h2 class="sub">Nächste Abholungen</h2><ul class="next">${rows.slice(0,6).map(r=>`<li><span class="d">${r.d.getDate()}. ${MON[r.d.getMonth()].slice(0,3)}<small>${WT[r.d.getDay()]} · KW ${kw(r.d)}</small></span><span class="icons">${einzeln(r.s).map(s=>sIcon(s)).join('')}</span><span class="me-tag">${gleich(r.wer,name)?'Du':''}</span></li>`).join('')}</ul>`;
   if(!rows.length)html+=`<p class="empty">Die Hausverwaltung trägt bald die neuen Abholtermine ein.</p>`;
   $('#heute').innerHTML=html}
@@ -411,7 +412,6 @@ function renderMeinKalender(){const m=meinePerson();if(!m){$('#kalender').innerH
     const mine=gleich(r.wer,name),cls=[r.d.getDay()!==5?'nf':'',key(r.d)<k?'past':'',r===next?'now':'',mine?'mine':''].join(' ');
     html+=`<li class="${cls}" ${r===next?'id="k-now"':''}><span class="kw">${kw(r.d)}</span><span class="dt">${fmt(r.d).slice(0,6)}<small>${WT[r.d.getDay()]}</small></span><span class="icons">${r.s.map(s=>sIcon(s)).join('')}</span><span class="nm">${mine?'Du':esc(r.wer||'–')}</span></li>`}
   if(mm0>=0)html+='</ul>';
-  if(H[id].hinweise?.length)html+=`<p class="muted" style="font-size:13px;margin:16px 4px">${H[id].hinweise.map(x=>'* '+esc(x)).join('<br>')}</p>`;
   $('#kalender').innerHTML=html}
 /* Kalenderdatei nur mit den eigenen Einsätzen */
 function meinIcs(){const m=meinePerson();if(!m)return '';const {id,p}=m,name=String(p.name).trim(),t=heute(),P=n=>String(n).padStart(2,'0'),dd=d=>d.getFullYear()+P(d.getMonth()+1)+P(d.getDate());
