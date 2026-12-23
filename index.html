@@ -220,6 +220,9 @@ textarea{min-height:96px;resize:vertical}
   .pp .leg{display:flex;flex-wrap:wrap;gap:2mm 9mm;margin-top:4.3mm;font-size:8.5pt;color:#767A6E;align-items:center}
   .pp .leg img{height:4.6mm;vertical-align:middle;margin-right:1.4mm}
   .pp .hw{margin-top:4mm;font-size:7.8pt;color:#767A6E;line-height:3.5mm}
+  .pp .qr{position:absolute;bottom:11mm;display:flex;align-items:center;gap:3mm;text-align:right;font-size:7.8pt;color:#767A6E;line-height:3.5mm}
+  .pp .qr b{font-size:8.5pt;color:var(--p-dk,#56755C)}
+  .pp .qr svg{width:18mm;height:18mm;flex:none}
   .pp .st{position:absolute;bottom:4.5mm;font-size:7pt;color:#767A6E}
 }
 </style>
@@ -655,6 +658,15 @@ function icons(doc,sorten,x,yMid,h){const seen=new Set();for(const s of sorten){
   else{const col=a?ART[a][2]:'#666666';doc.setFillColor(col);doc.circle(x+h*.3,yMid,h*.3,'F');x+=h*.6+0.9}}}
 function fit(doc,t,w){t=latin(t);if(doc.getTextWidth(t)<=w)return t;while(t.length>1&&doc.getTextWidth(t+'.')>w)t=t.slice(0,-1);return t+'.'}
 /* Eine Seite im Stil der App: Fraunces-Titel, Salbei-Karten, Manrope-Text */
+/* QR-Code zur App (https://salvatore147.github.io/abfallkalender/), vorberechnet – 33×33 Module, Fehlerkorrektur M */
+const QR_N=33,QR=('1fd67c67f,104c1b841,174cb3e5d,17574f75d,17524725d,10571a441,1fd55557f,197cf00,11764bdf9,e87f5a8e,1c473920a,18934f981,1dfee715b,1909aaac,10f55a2ce,1e8fbe0,107368c52,1e94a9e0e,1776342ea,73791722,7709275b,1b34872a6,142ad632,5b9b8dc1,1a60caff0,1d75116,1fd669d5a,10472c913,1754871f8,174d9a77a,174ddaa78,1043cbb80,1fd478b41').split(',').map(h=>parseInt(h,16).toString(2).padStart(QR_N,'0'));
+const QR_TXT=['Digitaler Abfallkalender','Code mit der Handykamera scannen –','immer aktuell, mit Erinnerung am Vorabend.'];
+function qrRuns(){const r=[];QR.forEach((z,y)=>{let x=0;while(x<QR_N){if(z[x]==='1'){let e=x;while(e<QR_N&&z[e]==='1')e++;r.push([x,y,e-x]);x=e}else x++}});return r}
+function qrSvg(){return `<svg viewBox="-2 -2 ${QR_N+4} ${QR_N+4}" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${QR_N+4}" height="${QR_N+4}" fill="#fff"/><path fill="#2B2E28" d="${qrRuns().map(([x,y,w])=>`M${x} ${y}h${w}v1h-${w}z`).join('')}"/></svg>`}
+function qrPdf(doc,x,y,size,DK){const m=size/(QR_N+4);doc.setFillColor(255,255,255);doc.rect(x,y,size,size,'F');doc.setFillColor(...C.ink);
+  for(const [cx,cy,w] of qrRuns())doc.rect(x+(cx+2)*m,y+(cy+2)*m,w*m+.02,m+.02,'F');
+  const tx=x-3;sf(doc,'b',8.5,DK);doc.text(QR_TXT[0],tx,y+size/2-3.2,{align:'right',baseline:'middle'});
+  sf(doc,'r',7.8,C.muted);doc.text(latin(QR_TXT[1]),tx,y+size/2+.6,{align:'right',baseline:'middle'});doc.text(latin(QR_TXT[2]),tx,y+size/2+4.1,{align:'right',baseline:'middle'})}
 function seite(doc,eyebrow,titel,head,widths,rows,hinweise,first,o={}){const IC=o.icons??3,NC=o.centered??3;const FB=o.fid?FARBEN[farbeVon(o.fid)]:FARBEN.salbei,HEAD=hexRgb(FB.soft[0]),DK=hexRgb(FB.t[0]);
   const W=297,gap=8,colW=widths.reduce((a,b)=>a+b,0),tot=colW*2+gap,x0=(W-tot)/2,hh=7,R=32,rad=3;
   const pages=[];for(let i=0;i<rows.length;i+=2*R)pages.push(rows.slice(i,i+2*R));if(!pages.length)pages.push([]);
@@ -678,7 +690,8 @@ function seite(doc,eyebrow,titel,head,widths,rows,hinweise,first,o={}){const IC=
           cx+=widths[i]})})});
     if(used.length){const ly=yEnd+6.5;let lx=x0;used.forEach(s=>{icons(doc,[s],lx,ly,4.6);sf(doc,'r',8.5,C.muted);const n=latin(sName(s));doc.text(n,lx+4.8,ly+.2,{baseline:'middle'});lx+=4.8+doc.getTextWidth(n)+9})}
     let hy=Math.min(yEnd+15.5,196);sf(doc,'r',7.8,C.muted);
-    for(const h of hinweise||[]){const ls=doc.splitTextToSize('* '+latin(h),tot);doc.text(ls,x0,hy);hy+=ls.length*3.5}
+    for(const h of hinweise||[]){const ls=doc.splitTextToSize('* '+latin(h),o.qr?tot-82:tot);doc.text(ls,x0,hy);hy+=ls.length*3.5}
+    if(o.qr)qrPdf(doc,x0+tot-18,180,18,DK);
     sf(doc,'r',7,C.muted);doc.text('Stand: '+fmt(heute()),x0+tot,204,{align:'right'});
   })}
 function sIconP(s){const a=art(s);const src=a&&ICONS[ART[a][1]];return src?`<img src="${src}" alt="">`:''}
@@ -690,7 +703,7 @@ function druckSeiten(eyebrow,titel,head,widths,rows,hinweise,o={}){const FS=o.fi
   return pages.map((pg,pi)=>{const per=Math.ceil(pg.length/2)||1,rh=Math.min(5,135/per).toFixed(2);return `<section class="pp" style="${FS}"><div class="kreis"></div><div class="in" style="left:${x0}mm;width:${tot}mm"><p class="ey">${esc(eyebrow)}${pages.length>1?` · Seite ${pi+1} von ${pages.length}`:''}</p><h1>${esc(titel)}</h1>
     <div class="cols">${tab(pg.slice(0,per),rh)}${pg.length>per?tab(pg.slice(per),rh):''}</div>
     <div class="leg">${used.map(s=>`<span>${sIconP(s)}${esc(sName(s))}</span>`).join('')}</div>
-    <div class="hw">${(hinweise||[]).map(h=>'* '+esc(h)).join('<br>')}</div></div><div class="st" style="right:${x0}mm">Stand: ${fmt(heute())}</div></section>`}).join('')}
+    <div class="hw"${o.qr?' style="padding-right:82mm"':''}>${(hinweise||[]).map(h=>'* '+esc(h)).join('<br>')}</div></div>${o.qr?`<div class="qr" style="right:${x0}mm"><div><b>${QR_TXT[0]}</b><br>${esc(QR_TXT[1])}<br>${esc(QR_TXT[2])}</div>${qrSvg()}</div>`:''}<div class="st" style="right:${x0}mm">Stand: ${fmt(heute())}</div></section>`}).join('')}
 function treppeSeite(id,jahr){const {E,rows}=treppe(H[id],jahr),n=E.length||1,w=Math.max(18,Math.min(34,Math.floor((131-8-27)/n)));
   return {head:['KW','Zeitraum',...E.map(f=>f.e)],widths:[8,27,...E.map(()=>w)],rows:rows.map(r=>({cells:[String(r.kw),kurzD(r.mo)+'–'+kurzD(r.so),...r.wer]}))}}
 const TR_HINWEIS=[];
@@ -707,8 +720,8 @@ function druckeDirekt(){
   const titelVon=id=>String(H[id].titel||kurz(id)).replace(/^abfallkalender,?\s*/i,'')||kurz(id);let html='';
   if(was==='ueber'){const ids=IDS.filter(id=>H[id]);if(ids.length<2){toast('Für die Übersicht braucht es mindestens zwei Häuser');return}
     const pl=ids.map(nach),rows=(pl[0]||[]).map(r=>({nf:r.d.getDay()!==5,cells:[String(kw(r.d)),fmt(r.d),WT[r.d.getDay()],r.s,...pl.map(p=>p.find(x=>key(x.d)===key(r.d))?.wer||'–')]}));
-    html=druckSeiten('Abfallkalender '+jahr,'Übersicht – alle Häuser',['KW','Abholdatum','Tag','Tonnen',...ids.map(id=>'Nr. '+kurz(id).slice(5))],[8,20,8,19,...ids.map(()=>26)],rows,H[ids[0]]?.hinweise)}
-  else{const ids=was==='alle'?IDS.filter(id=>H[id]):[hausK];html=ids.map(id=>druckSeiten('Abfallkalender '+jahr,titelVon(id),['KW','Abholdatum','Tag','Tonnen','Wer stellt raus'],[9,23,9,23,52],zeilen(id),H[id].hinweise,{fid:id})).join('')}
+    html=druckSeiten('Abfallkalender '+jahr,'Übersicht – alle Häuser',['KW','Abholdatum','Tag','Tonnen',...ids.map(id=>'Nr. '+kurz(id).slice(5))],[8,20,8,19,...ids.map(()=>26)],rows,H[ids[0]]?.hinweise,{qr:1})}
+  else{const ids=was==='alle'?IDS.filter(id=>H[id]):[hausK];html=ids.map(id=>druckSeiten('Abfallkalender '+jahr,titelVon(id),['KW','Abholdatum','Tag','Tonnen','Wer stellt raus'],[9,23,9,23,52],zeilen(id),H[id].hinweise,{fid:id,qr:1})).join('')}
   $('#druckbereich').innerHTML=html;$('#sheet').hidden=true;
   try{window.print()}catch(e){toast('Drucken nicht möglich – bitte „PDF erstellen“ nutzen')}}
 window.addEventListener('afterprint',()=>{$('#druckbereich').innerHTML=''});
@@ -726,9 +739,9 @@ async function druckePdf(){
       name=ids.length>1?`Treppenhaus_alle_${jahr}.pdf`:`Treppenhaus_${kurz(ids[0]).slice(5)}_${jahr}.pdf`}
     else if(was==='ueber'){const ids=IDS.filter(id=>H[id]),pl=ids.map(nach),basis=pl[0]||[];if(ids.length<2){toast('Für die Übersicht braucht es mindestens zwei Häuser');return}
       const rows=basis.map(r=>({nf:r.d.getDay()!==5,cells:[String(kw(r.d)),fmt(r.d),WT[r.d.getDay()],r.s,...pl.map(p=>{const m=p.find(x=>key(x.d)===key(r.d));return m?.wer||'–'})]}));
-      seite(doc,'Abfallkalender '+jahr,'Übersicht – alle Häuser',['KW','Abholdatum','Tag','Tonnen',...ids.map(id=>'Nr. '+kurz(id).slice(5))],[8,20,8,19,...ids.map(()=>26)],rows,H[ids[0]]?.hinweise,true);name=`Uebersicht_${jahr}.pdf`}
+      seite(doc,'Abfallkalender '+jahr,'Übersicht – alle Häuser',['KW','Abholdatum','Tag','Tonnen',...ids.map(id=>'Nr. '+kurz(id).slice(5))],[8,20,8,19,...ids.map(()=>26)],rows,H[ids[0]]?.hinweise,true,{qr:1});name=`Uebersicht_${jahr}.pdf`}
     else{const ids=was==='alle'?IDS.filter(id=>H[id]):[hausK];
-      ids.forEach((id,i)=>seite(doc,'Abfallkalender '+jahr,hausTitel(id),['KW','Abholdatum','Tag','Tonnen','Wer stellt raus'],[9,23,9,23,52],hausZeilen(id),H[id].hinweise,i===0,{fid:id}));
+      ids.forEach((id,i)=>seite(doc,'Abfallkalender '+jahr,hausTitel(id),['KW','Abholdatum','Tag','Tonnen','Wer stellt raus'],[9,23,9,23,52],hausZeilen(id),H[id].hinweise,i===0,{fid:id,qr:1}));
       name=was==='alle'?`Abfallkalender_alle_${jahr}.pdf`:`Abfallkalender_${kurz(hausK).slice(5)}_${jahr}.pdf`}
     doc.setProperties({title:name.replace('.pdf','')});
     fertig={blob:new Blob([doc.output('arraybuffer')],{type:'application/pdf'}),name};
