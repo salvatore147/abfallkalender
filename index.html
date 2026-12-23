@@ -436,7 +436,7 @@ function renderWer(){
     <button class="btn sm zurueck" data-zurueck="1">← Anderes Haus</button></div>`}
 function renderIch(){const m=meinePerson();
   $('#ich').innerHTML=`<div class="box"><h3>${m?esc(m.p.name):'Niemand ausgewählt'}</h3><p>${m?esc(hTitel(m.id))+(m.p.wohnung?' · '+esc(m.p.wohnung):''):''}</p>
-    <div class="tools" style="margin:0"><button class="btn sm" id="wechsel">Person wechseln</button><button class="btn sm" id="neu2">Jetzt neu laden</button></div></div>
+    <div class="tools" style="margin:0"><button class="btn sm" id="wechsel">Person abmelden</button><button class="btn sm" id="neu2">Jetzt neu laden</button></div></div>
   <div class="box"><h3>Hausverwaltung</h3><p>Ändern, Termine importieren und Drucken nur mit Passwort.</p><button class="btn" id="admin2">Anmelden</button></div>`}
 
 /* ---------- Farbschema je Haus ---------- */
