@@ -146,7 +146,6 @@ main{max-width:640px;margin:0 auto;padding:8px max(16px,env(safe-area-inset-righ
   <div class="seg" id="seg-k" role="group" aria-label="Haus wählen"></div>
   <div class="tools">
     <button class="btn pri" id="druck">Drucken / PDF</button>
-    <button class="btn" id="ics">In iPhone-Kalender</button>
     <button class="btn" id="copy4">Nächste 4 Wochen kopieren</button>
   </div>
   <div id="kalender"></div>
@@ -484,7 +483,7 @@ function renderTreppe(h){const t=heute(),mo0=montag(t),j=isoJahr(mo0),jahre=[j];
   $('#kalender').innerHTML=html}
 function renderKalender(){farbeSetzen(farbHaus());
   document.querySelectorAll('#seg-m button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===kmode));
-  const A=istAdmin();if(!A)kmode='abfall';$('#seg-m').hidden=!A;$('#druck').hidden=!A;$('#seg-k').hidden=!A;$('#copy4').hidden=!A||kmode!=='abfall';$('#ics').hidden=A&&kmode!=='abfall';
+  const A=istAdmin();if(!A)kmode='abfall';$('#seg-m').hidden=!A;$('#druck').hidden=!A;$('#seg-k').hidden=!A;$('#copy4').hidden=!A||kmode!=='abfall';$('#v-kalender .tools').hidden=!A;
   if(!A){renderMeinKalender();return}
   segs($('#seg-k'),hausK);if(hausK&&H[hausK]&&kmode==='treppe'){renderTreppe(H[hausK]);return}if(!hausK){$('#kalender').innerHTML='<p class="empty">Noch keine Häuser angelegt.</p>';return}const h=H[hausK];if(!h){$('#kalender').innerHTML='<p class="empty">Keine Daten.</p>';return}
   const t=key(heute()),rows=plan(h);let next=rows.find(r=>key(r.d)>=t),m=-1,html='';
@@ -737,8 +736,6 @@ $('#seg-k').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if
 $('#seg-v').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b||b.dataset.h===hausV)return;if(dirty){toast('Erst speichern oder verwerfen');return}hausV=b.dataset.h;draft=null;renderVerwaltung()});
 $('#copy4').addEventListener('click',kopiere4);
 $('#seg-m').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){kmode=b.dataset.m;renderKalender();setTimeout(()=>$('#k-now')?.scrollIntoView({block:'center'}),30)}});
-$('#ics').addEventListener('click',async()=>{if(!istAdmin()){const m=meinePerson();if(m&&await teilen(new Blob([meinIcs()],{type:'text/calendar'}),'Meine_Termine.ics'))toast('Deine Termine mit Erinnerung am Vorabend um 18 Uhr');return}
-  if(!hausK)return;if(await teilen(new Blob([icsText(hausK)],{type:'text/calendar'}),'Abfall_'+kurz(hausK).replace(/\s+/g,'_')+'.ics'))toast('Termine mit Erinnerung am Vorabend um 18 Uhr')});
 const vw=$('#verwaltung');
 vw.addEventListener('change',e=>{if(e.target.id==='farbe'&&draft){draft.farbe=e.target.value;markDirty();farbeJetzt='';farbeAnwenden(FARBEN[draft.farbe]);return}
   if(e.target.id==='mein'){mein=e.target.value;LSset('abfall-mein',mein);if(mein){hausK=mein;if(!dirty){hausV=mein;draft=null;renderVerwaltung()}}toast(mein?kurz(mein)+' ist jetzt dein Haus':'Kein Haus ausgewählt')}});
