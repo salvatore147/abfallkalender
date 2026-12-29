@@ -185,6 +185,27 @@ textarea{min-height:96px;resize:vertical}
 .chk{display:flex;align-items:center;gap:10px;font-size:15px;margin:10px 0}
 .chk input{width:22px;height:22px;accent-color:var(--acc)}
 .stat{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin-bottom:12px}
+.vtabs{display:flex;gap:5px;margin:-4px 0 12px}
+.vtabs::-webkit-scrollbar{display:none}
+.vtabs button{flex:1 1 auto;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 6px;font-weight:600;font-size:13.5px;color:inherit;font-family:inherit;white-space:nowrap}
+.vtabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.vtabs .cnt{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--soft);color:var(--acc-t);font-size:12px;margin-left:2px}
+.vtabs button[aria-selected=true] .cnt{background:rgba(255,255,255,.25);color:inherit}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;color:inherit;font-family:inherit;min-width:0}
+.tile .tl{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.tile b{font-size:20px;line-height:1.2}
+.tile .ts{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.tile.warn{border-color:#C9714F;background:color-mix(in srgb,#C9714F 10%,var(--card))}
+.tile.warn b{color:#B4583A}
+.tipp{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
+.tipp+.tipp{border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+.tipp.warn span{color:#B4583A;font-weight:600}
+.rzeile{flex:1;display:flex;flex-direction:column;align-items:flex-start;min-width:0;background:none;border:0;padding:2px 0;text-align:left;color:inherit;font-family:inherit}
+.rzeile .rn{font-weight:700;font-size:16px}
+.rzeile .rw{font-size:13px;color:var(--muted)}
+.res li.auf{background:var(--soft);margin:0 -10px;padding:12px 10px;border-radius:12px}
+.redit{margin-top:10px}
 .stat b{font-size:18px;display:block}
 .savebar{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 72px);display:flex;justify-content:center;gap:8px;padding:0 16px;z-index:15}
 .savebar[hidden]{display:none}
@@ -584,37 +605,67 @@ function kopiere4(){
 }
 
 /* ---------- Verwaltung ---------- */
+let vTab=(()=>{try{return sessionStorage.getItem('abfall-vtab')||'blick'}catch(e){return 'blick'}})(),vOffen=new Set();
+const V_TABS=[['blick','Übersicht'],['bewohner','Bewohner'],['termine','Termine'],['mieter','Mieter'],['einst','Mehr']];
+function vTabSetzen(t){vTab=t;try{sessionStorage.setItem('abfall-vtab',t)}catch(e){}renderVerwaltung();window.scrollTo(0,0)}
 function renderVerwaltung(){farbeSetzen(farbHaus());
   segs($('#seg-v'),hausV);if(!hausV){$('#verwaltung').innerHTML=geraetBox();return}
   if(!draft)draft=clone(H[hausV]||{bewohner:[],termine:[],hinweise:[]});
-  const h=draft,si=startIdx(h),rows=plan(h),t=key(heute());
+  const h=draft,si=startIdx(h),rows=plan(h),t=key(heute()),T=heute();
   const first=rows[0],last=rows[rows.length-1],rest=rows.filter(r=>key(r.d)>=t).length;
-  $('#verwaltung').innerHTML=`
-  <div class="box"><h3>Bewohner</h3><p>Reihenfolge = Reihenfolge beim Rausstellen. Der grüne Punkt markiert den Rotationsstart. Für die Treppenhausreinigung die Wohnung als „EG Links“, „1. OG Rechts“ usw. eintragen.</p>
-    <ul class="res">${h.bewohner.map((p,i)=>`<li>
-      <div class="rhead"><span class="pos${i===si?' start':''}">${i+1}</span><input type="text" data-f="name" data-i="${i}" value="${esc(p.name)}" placeholder="Name" aria-label="Name">
-      <button class="ib" data-up="${i}" aria-label="Nach oben">↑</button><button class="ib" data-dn="${i}" aria-label="Nach unten">↓</button></div>
-      <div class="grid2"><label class="f">Wohnung<input type="text" data-f="wohnung" data-i="${i}" value="${esc(p.wohnung)}"></label>
+  const tab=`<div class="vtabs" role="tablist">${V_TABS.map(([k,n])=>`<button role="tab" data-vtab="${k}" aria-selected="${vTab===k}">${n}</button>`).join('')}</div>`;
+  let body='';
+  if(vTab==='blick'){
+    const naechste=rows.find(r=>key(r.d)>=t),tage=last?Math.round((last.d-new Date(T.getFullYear(),T.getMonth(),T.getDate()))/864e5):-1;
+    const B=BESUCHE[hausV]||{},wohnt=p=>{if(!String(p.name||'').trim())return false;const la=parseD(p.leerAb);if(la)return key(la)>t;return !!p.bewohntAb||!VAKANT.includes(String(p.status||'').trim().toLowerCase())};
+    const ps=(H[hausV]?.bewohner||[]).filter(wohnt),dabei=ps.filter(p=>B[String(p.name).trim()]).length,glocke=ps.filter(p=>B[String(p.name).trim()]?.push).length;
+    const warnT=!last||tage<=28,startP=h.bewohner[si];
+    const tipps=[];
+    if(!last)tipps.push(['warn','Keine Abholtermine eingetragen.','termine','Terminliste importieren']);
+    else if(tage<0)tipps.push(['warn','Die Terminliste ist abgelaufen.','termine','Neue Liste importieren']);
+    else if(tage<=42)tipps.push(['warn',`Die Terminliste endet in ${tage} Tagen.`,'termine','Neue Liste importieren']);
+    if(ps.length&&dabei<ps.length)tipps.push(['info',`${ps.length-dabei} von ${ps.length} Parteien nutzen die App noch nicht.`,'mieter','Wer fehlt?']);
+    body=`<div class="tiles">
+      <button class="tile${warnT?' warn':''}" data-vtab="termine"><span class="tl">Termine bis</span><b>${last?fmt(last.d).slice(0,6)+fmt(last.d).slice(8):'–'}</b><span class="ts">${last?(tage>=0?`noch ${rest} · ${tage} Tage`:'abgelaufen'):'keine Liste'}</span></button>
+      <div class="tile"><span class="tl">Nächste Abholung</span><b>${naechste?WT[naechste.d.getDay()]+' '+fmt(naechste.d).slice(0,6):'–'}</b><span class="ts">${naechste?esc([...new Set(naechste.s.map(sName))].join(', '))+' · '+esc(naechste.wer||'–'):''}</span></div>
+      <button class="tile" data-vtab="mieter"><span class="tl">In der App</span><b>${dabei} / ${ps.length}</b><span class="ts">${glocke} mit Erinnerung 🔔</span></button>
+      <button class="tile" data-vtab="bewohner"><span class="tl">Bewohner</span><b>${h.bewohner.length} Parteien</b><span class="ts">Start: ${esc(startP?.name||'–')}</span></button>
+    </div>
+    ${tipps.length?`<div class="box">${tipps.map(([k,txt,ziel,btn])=>`<div class="tipp ${k}"><span>${txt}</span><button class="btn sm" data-vtab="${ziel}">${btn}</button></div>`).join('')}</div>`:''}
+    <div class="tools" style="margin:4px 0 0"><button class="btn" id="vdruck">Kalender drucken / PDF</button><button class="btn" id="neu">Neu laden</button></div>
+    ${h.stand?`<p class="muted" style="font-size:13px;margin:10px 2px 0">Zuletzt gespeichert: ${esc(new Date(h.stand).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'}))}</p>`:''}`}
+  else if(vTab==='bewohner'){
+    body=`<div class="box"><h3>Bewohner</h3><p>Reihenfolge = Reihenfolge beim Rausstellen. Der grüne Punkt ist der Rotationsstart. Zum Bearbeiten auf eine Partei tippen.</p>
+    <ul class="res">${h.bewohner.map((p,i)=>{const leer=VAKANT.includes(String(p.status).toLowerCase())||(p.leerAb&&parseD(p.leerAb)&&key(parseD(p.leerAb))<=t),auf=vOffen.has(i);
+      return `<li class="${auf?'auf':''}">
+      <div class="rhead"><span class="pos${i===si?' start':''}">${i+1}</span>
+        <button class="rzeile" data-auf="${i}" aria-expanded="${auf}"><span class="rn">${esc(p.name)||'<i>ohne Namen</i>'}</span><span class="rw">${esc(p.wohnung||'')}${leer?' · leer':''}${i===si?' · Start':''}</span></button>
+        <button class="ib" data-up="${i}" aria-label="Nach oben">↑</button><button class="ib" data-dn="${i}" aria-label="Nach unten">↓</button></div>
+      ${auf?`<div class="redit"><label class="f">Name<input type="text" data-f="name" data-i="${i}" value="${esc(p.name)}" placeholder="Name"></label>
+      <div class="grid2" style="margin-top:8px"><label class="f">Wohnung<input type="text" data-f="wohnung" data-i="${i}" value="${esc(p.wohnung)}"></label>
       <label class="f">Status<select data-f="status" data-i="${i}"><option value="belegt"${VAKANT.includes(String(p.status).toLowerCase())?'':' selected'}>belegt</option><option value="leer"${VAKANT.includes(String(p.status).toLowerCase())?' selected':''}>leer</option></select></label>
       <label class="f">Bewohnt ab<input type="date" data-f="bewohntAb" data-i="${i}" value="${p.bewohntAb&&parseD(p.bewohntAb)?iso(parseD(p.bewohntAb)):''}"></label>
       <label class="f">Leerstand ab<input type="date" data-f="leerAb" data-i="${i}" value="${p.leerAb&&parseD(p.leerAb)?iso(parseD(p.leerAb)):''}"></label></div>
       <div class="tools" style="margin:8px 0 0"><button class="btn sm" data-start="${i}">Als Rotationsstart</button><button class="btn sm" data-del="${i}">Entfernen</button></div>
-    </li>`).join('')}</ul>
-    <button class="btn" id="add" style="margin-top:12px">+ Partei hinzufügen</button></div>
-
-  <div class="box"><h3>Abholtermine</h3><p>AWG-Terminliste als .xlsx (wie awg-kalender-2026) oder .csv (Datum;Abfallsorte).</p>
+    </div>`:''}
+    </li>`}).join('')}</ul>
+    <button class="btn" id="add" style="margin-top:12px">+ Partei hinzufügen</button>
+    <p class="muted" style="font-size:12px;margin:10px 0 0">Für die Treppenhausreinigung die Wohnung als „EG Links“, „1. OG Rechts“ usw. eintragen.</p></div>`}
+  else if(vTab==='termine'){
+    body=`<div class="box"><h3>Abholtermine</h3><p>AWG-Terminliste als .xlsx (wie awg-kalender-2026) oder .csv (Datum;Abfallsorte).</p>
     <div class="stat"><span><b>${rows.length}</b>Termine</span><span><b>${first?fmt(first.d):'–'}</b>erster</span><span><b>${last?fmt(last.d):'–'}</b>letzter</span><span><b>${rest}</b>noch offen</span></div>
     <label class="chk"><input type="checkbox" id="allH" checked>Für alle Häuser übernehmen</label>
     <label class="chk"><input type="checkbox" id="anh">An bestehende Termine anhängen (statt ersetzen)</label>
-    <button class="btn pri" id="imp">Terminliste importieren</button></div>
-
-  <div class="box"><h3>Titel und Hinweise</h3><p>Ein Hinweis pro Zeile – erscheint unter dem jeweiligen Plan und auf dem Ausdruck.</p>
+    <button class="btn pri" id="imp">Terminliste importieren</button></div>`}
+  else if(vTab==='mieter'){body=nutzerBox()+qrBox()}
+  else{body=`<div class="box"><h3>Titel und Hinweise</h3><p>Ein Hinweis pro Zeile – erscheint unter dem jeweiligen Plan und auf dem Ausdruck.</p>
     <label class="f">Titel<input type="text" id="titel" value="${esc(h.titel)}"></label>
     <label class="f" style="margin-top:10px">Farbe des Hauses<select id="farbe">${Object.entries(FARBEN).map(([k,f])=>`<option value="${k}"${(FARBEN[h.farbe]?h.farbe:STANDARD_FARBE[hausV]||'salbei')===k?' selected':''}>${f.n}</option>`).join('')}</select></label>
     <label class="f" style="margin-top:10px">Hinweise Abfallkalender<textarea id="hinw">${esc((h.hinweise||[]).join('\n'))}</textarea></label>
     <label class="f" style="margin-top:10px">Hinweise Treppenhausreinigung<textarea id="hinwT" placeholder="z. B. Treppe und Podest wischen, Geländer abwischen">${esc((h.treppe_hinweise||[]).join('\n'))}</textarea></label>
     ${h.stand?`<p class="muted" style="font-size:13px;margin:10px 0 0">Zuletzt gespeichert: ${esc(new Date(h.stand).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'}))}</p>`:''}
-    <div class="tools" style="margin:12px 0 0"><button class="btn sm" id="hdel">Dieses Haus löschen</button></div></div>`+nutzerBox()+qrBox()+geraetBox();
+    <div class="tools" style="margin:12px 0 0"><button class="btn sm" id="hdel">Dieses Haus löschen</button></div></div>`+geraetBox()}
+  $('#verwaltung').innerHTML=tab+body;
 }
 function nutzerBox(){const h=H[hausV];if(!h)return '';const t=heute(),B=BESUCHE[hausV]||{};
   const wohnt=p=>{if(!String(p.name||'').trim())return false;const la=parseD(p.leerAb);if(la)return key(la)>key(t);return !!p.bewohntAb||!VAKANT.includes(String(p.status||'').trim().toLowerCase())};
@@ -657,7 +708,7 @@ async function importiere(file){
     if(/\.csv$/i.test(file.name)||file.type==='text/csv'){const txt=await file.text();rows=txt.replace(/^\uFEFF/,'').split(/\r?\n/).filter(Boolean).map(l=>l.split(';'))}
     else{const X=await ladeXlsx();const wb=X.read(await file.arrayBuffer(),{cellDates:true});rows=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''})}
     const neu=zeilenZuTerminen(rows);if(!neu.length){toast('Keine Termine in der Datei gefunden');return}
-    const ids=$('#allH').checked?IDS:[hausV],anh=$('#anh').checked;
+    const ids=($('#allH')?.checked??true)?IDS:[hausV],anh=!!$('#anh')?.checked;
     for(const id of ids){if(!H[id])continue;const base=anh?(H[id].termine||[]):[];const k=new Set(base.map(t=>t.d+'|'+(art(t.s)||t.s)));
       H[id].termine=base.concat(neu.filter(t=>!k.has(t.d+'|'+(art(t.s)||t.s))))}
     if(draft)draft.termine=clone(H[hausV].termine);
@@ -846,18 +897,21 @@ $('#ich').addEventListener('click',async e=>{const b=e.target.closest('button');
 document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)zeige(b.dataset.v)});
 $('#heute').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)zeige(b.dataset.go)});
 $('#seg-k').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b){hausK=b.dataset.h;renderKalender();setTimeout(()=>$('#k-now')?.scrollIntoView({block:'center'}),30)}});
-$('#seg-v').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b||b.dataset.h===hausV)return;if(dirty){toast('Erst speichern oder verwerfen');return}hausV=b.dataset.h;draft=null;renderVerwaltung()});
+$('#seg-v').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b||b.dataset.h===hausV)return;if(dirty){toast('Erst speichern oder verwerfen');return}hausV=b.dataset.h;draft=null;vOffen.clear();renderVerwaltung()});
 $('#copy4').addEventListener('click',kopiere4);
 $('#seg-m').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){kmode=b.dataset.m;renderKalender();setTimeout(()=>$('#k-now')?.scrollIntoView({block:'center'}),30)}});
 const vw=$('#verwaltung');
 vw.addEventListener('change',e=>{if(e.target.id==='farbe'&&draft){draft.farbe=e.target.value;markDirty();farbeJetzt='';farbeAnwenden(FARBEN[draft.farbe]);return}
   if(e.target.id==='mein'){mein=e.target.value;LSset('abfall-mein',mein);if(mein){hausK=mein;if(!dirty){hausV=mein;draft=null;renderVerwaltung()}}toast(mein?kurz(mein)+' ist jetzt dein Haus':'Kein Haus ausgewählt')}});
 vw.addEventListener('input',e=>{const el=e.target;if(!draft)return;
-  if(el.dataset.f){const p=draft.bewohner[+el.dataset.i];let v=el.value;if(el.type==='date')v=v?fmt(parseD(v)):'';p[el.dataset.f]=v;markDirty();if(el.tagName==='SELECT'||el.type==='date')renderVerwaltung()}
+  if(el.dataset.f){const p=draft.bewohner[+el.dataset.i];let v=el.value;if(el.type==='date')v=v?fmt(parseD(v)):'';p[el.dataset.f]=v;markDirty();if(el.dataset.f==='name'){const r=el.closest('li')?.querySelector('.rn');if(r)r.textContent=v}if(el.tagName==='SELECT'||el.type==='date')renderVerwaltung()}
   else if(el.id==='titel'){draft.titel=el.value;markDirty()}
   else if(el.id==='hinw'){draft.hinweise=el.value.split('\n').map(x=>x.trim()).filter(Boolean);markDirty()}
   else if(el.id==='hinwT'){draft.treppe_hinweise=el.value.split('\n').map(x=>x.trim()).filter(Boolean);markDirty()}});
 vw.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.vtab){vTabSetzen(b.dataset.vtab);return}
+  if(b.dataset.auf){const i=+b.dataset.auf;vOffen.has(i)?vOffen.delete(i):vOffen.add(i);renderVerwaltung();return}
+  if(b.id==='vdruck'){hausK=hausV;zeige('kalender');oeffneDruck();return}
   if(b.id==='neu'){await laden();toast('Neu geladen');return}
   if(b.id==='qrcopy'){try{await navigator.clipboard.writeText(appUrl(hausV));toast('Link kopiert')}catch(x){toast('Kopieren nicht möglich')}return}
   if(b.id==='qrsave'){const c=qrPng(appUrl(hausV),hTitel(hausV));if(!c){toast('QR-Code noch nicht geladen');return}c.toBlob(async bl=>{const n='QR-Code '+hTitel(hausV)+'.png';if(!(await teilen(bl,n))){const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=n;a.click()}},'image/png');return}
@@ -876,12 +930,12 @@ vw.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)r
   if(b.id==='hdel'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich löschen? Nochmal tippen';return}
     try{const j=await api({action:'delete',id:hausV});clearDraft();hausV=null;setH(j.haeuser);renderVerwaltung();toast('Haus gelöscht')}catch(x){toast('Keine Verbindung – nicht gelöscht')}return}
   if(!draft)return;const d=b.dataset,L=draft.bewohner,si=startIdx(draft);
-  const mv=(i,j)=>{if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];if(si===i)draft.rotation_start=String(j+1);else if(si===j)draft.rotation_start=String(i+1);markDirty();renderVerwaltung()};
+  const mv=(i,j)=>{if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];{const a=vOffen.has(i),b2=vOffen.has(j);vOffen.delete(i);vOffen.delete(j);if(a)vOffen.add(j);if(b2)vOffen.add(i)}if(si===i)draft.rotation_start=String(j+1);else if(si===j)draft.rotation_start=String(i+1);markDirty();renderVerwaltung()};
   if(d.up)mv(+d.up,+d.up-1);else if(d.dn)mv(+d.dn,+d.dn+1);
   else if(d.start){draft.rotation_start=String(+d.start+1);markDirty();renderVerwaltung()}
   else if(d.del){const i=+d.del;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich entfernen?';return}
-    L.splice(i,1);if(i<si)draft.rotation_start=String(si);else if(i===si)draft.rotation_start=L.length?String(Math.min(si,L.length-1)+1):'';markDirty();renderVerwaltung()}
-  else if(b.id==='add'){L.push({wohnung:'',name:'',status:'belegt',leerAb:'',bewohntAb:''});markDirty();renderVerwaltung()}
+    vOffen.clear();L.splice(i,1);if(i<si)draft.rotation_start=String(si);else if(i===si)draft.rotation_start=L.length?String(Math.min(si,L.length-1)+1):'';markDirty();renderVerwaltung()}
+  else if(b.id==='add'){L.push({wohnung:'',name:'',status:'belegt',leerAb:'',bewohntAb:''});vOffen.add(L.length-1);markDirty();renderVerwaltung()}
   else if(b.id==='imp')$('#file').click()});
 $('#file').addEventListener('change',e=>{const f=e.target.files[0];if(f)importiere(f);e.target.value=''});
 $('#discard').addEventListener('click',()=>{clearDraft();renderVerwaltung();toast('Änderungen verworfen')});
